@@ -15,6 +15,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedSchemesRouteImport } from './routes/_authenticated.schemes'
 import { Route as AuthenticatedReportRouteImport } from './routes/_authenticated.report'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated.profile'
+import { Route as AuthenticatedPassportRouteImport } from './routes/_authenticated.passport'
 import { Route as AuthenticatedFraudRouteImport } from './routes/_authenticated.fraud'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated.dashboard'
 import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated.chat'
@@ -49,6 +50,11 @@ const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedPassportRoute = AuthenticatedPassportRouteImport.update({
+  id: '/passport',
+  path: '/passport',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedFraudRoute = AuthenticatedFraudRouteImport.update({
   id: '/fraud',
   path: '/fraud',
@@ -77,6 +83,7 @@ export interface FileRoutesByFullPath {
   '/chat': typeof AuthenticatedChatRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/fraud': typeof AuthenticatedFraudRoute
+  '/passport': typeof AuthenticatedPassportRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/report': typeof AuthenticatedReportRoute
   '/schemes': typeof AuthenticatedSchemesRoute
@@ -88,6 +95,7 @@ export interface FileRoutesByTo {
   '/chat': typeof AuthenticatedChatRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/fraud': typeof AuthenticatedFraudRoute
+  '/passport': typeof AuthenticatedPassportRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/report': typeof AuthenticatedReportRoute
   '/schemes': typeof AuthenticatedSchemesRoute
@@ -101,6 +109,7 @@ export interface FileRoutesById {
   '/_authenticated/chat': typeof AuthenticatedChatRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/fraud': typeof AuthenticatedFraudRoute
+  '/_authenticated/passport': typeof AuthenticatedPassportRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/report': typeof AuthenticatedReportRoute
   '/_authenticated/schemes': typeof AuthenticatedSchemesRoute
@@ -114,6 +123,7 @@ export interface FileRouteTypes {
     | '/chat'
     | '/dashboard'
     | '/fraud'
+    | '/passport'
     | '/profile'
     | '/report'
     | '/schemes'
@@ -125,6 +135,7 @@ export interface FileRouteTypes {
     | '/chat'
     | '/dashboard'
     | '/fraud'
+    | '/passport'
     | '/profile'
     | '/report'
     | '/schemes'
@@ -137,6 +148,7 @@ export interface FileRouteTypes {
     | '/_authenticated/chat'
     | '/_authenticated/dashboard'
     | '/_authenticated/fraud'
+    | '/_authenticated/passport'
     | '/_authenticated/profile'
     | '/_authenticated/report'
     | '/_authenticated/schemes'
@@ -192,6 +204,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProfileRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/passport': {
+      id: '/_authenticated/passport'
+      path: '/passport'
+      fullPath: '/passport'
+      preLoaderRoute: typeof AuthenticatedPassportRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/fraud': {
       id: '/_authenticated/fraud'
       path: '/fraud'
@@ -228,6 +247,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedChatRoute: typeof AuthenticatedChatRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedFraudRoute: typeof AuthenticatedFraudRoute
+  AuthenticatedPassportRoute: typeof AuthenticatedPassportRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedReportRoute: typeof AuthenticatedReportRoute
   AuthenticatedSchemesRoute: typeof AuthenticatedSchemesRoute
@@ -238,6 +258,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedChatRoute: AuthenticatedChatRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedFraudRoute: AuthenticatedFraudRoute,
+  AuthenticatedPassportRoute: AuthenticatedPassportRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedReportRoute: AuthenticatedReportRoute,
   AuthenticatedSchemesRoute: AuthenticatedSchemesRoute,

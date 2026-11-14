@@ -1,0 +1,38 @@
+services:
+  schemeguard-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: schemeguard-api
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      - NODE_ENV=production
+      - API_PORT=4000
+      - PORT=4000
+      - MONGODB_URI=mongodb://mongodb:27017/schemeguard
+      - JWT_SECRET=schemeguard-production-jwt-secret-replace-in-env
+      - JWT_EXPIRES_IN=7d
+      - CLIENT_ORIGIN=*
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+  mongodb:
+    image: mongo:7.0
+    container_name: schemeguard-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+volumes:
+  mongo_data:

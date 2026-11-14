@@ -14,7 +14,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Flag, MessageSquareWarning, Link2, AlertOctagon, CheckCircle2, Clock, XCircle, Loader2 } from "lucide-react";
+import {
+  Flag,
+  MessageSquareWarning,
+  Link2,
+  AlertOctagon,
+  CheckCircle2,
+  Clock,
+  XCircle,
+  Loader2,
+} from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/report")({
   head: () => ({ meta: [{ title: "Report - SchemeGuard" }] }),
@@ -22,9 +31,27 @@ export const Route = createFileRoute("/_authenticated/report")({
 });
 
 const REPORT_TYPES = [
-  { value: "message", label: "Suspicious Message / SMS", icon: MessageSquareWarning, color: "text-amber-600", bg: "bg-amber-50 dark:bg-amber-950/30" },
-  { value: "url", label: "Fake / Phishing URL", icon: Link2, color: "text-blue-600", bg: "bg-blue-50 dark:bg-blue-950/30" },
-  { value: "scheme", label: "Fake Scheme Name", icon: AlertOctagon, color: "text-red-600", bg: "bg-red-50 dark:bg-red-950/30" },
+  {
+    value: "message",
+    label: "Suspicious Message / SMS",
+    icon: MessageSquareWarning,
+    color: "text-amber-600",
+    bg: "bg-amber-50 dark:bg-amber-950/30",
+  },
+  {
+    value: "url",
+    label: "Fake / Phishing URL",
+    icon: Link2,
+    color: "text-blue-600",
+    bg: "bg-blue-50 dark:bg-blue-950/30",
+  },
+  {
+    value: "scheme",
+    label: "Fake Scheme Name",
+    icon: AlertOctagon,
+    color: "text-red-600",
+    bg: "bg-red-50 dark:bg-red-950/30",
+  },
 ] as const;
 
 function StatusBadge({ status }: { status: string }) {
@@ -102,7 +129,8 @@ function ReportPage() {
           <h1 className="text-3xl font-bold tracking-tight">Report a Scam</h1>
         </div>
         <p className="text-muted-foreground">
-          Help protect the community by flagging fake schemes, phishing links, or fraudulent messages.
+          Help protect the community by flagging fake schemes, phishing links, or fraudulent
+          messages.
         </p>
       </div>
 
@@ -119,7 +147,9 @@ function ReportPage() {
                 : "border-border bg-card text-muted-foreground hover:bg-accent"
             }`}
           >
-            <div className={`h-9 w-9 rounded-xl flex items-center justify-center ${targetType === value ? "bg-primary/15" : bg}`}>
+            <div
+              className={`h-9 w-9 rounded-xl flex items-center justify-center ${targetType === value ? "bg-primary/15" : bg}`}
+            >
               <Icon className={`h-5 w-5 ${targetType === value ? "text-primary" : color}`} />
             </div>
             <span className="text-center leading-tight">{label}</span>
@@ -163,11 +193,7 @@ function ReportPage() {
             />
           </div>
 
-          <Button
-            type="submit"
-            disabled={busy}
-            className="w-full rounded-xl h-11 font-semibold"
-          >
+          <Button type="submit" disabled={busy} className="w-full rounded-xl h-11 font-semibold">
             {busy ? (
               <span className="flex items-center gap-2">
                 <Loader2 className="h-4 w-4 animate-spin" />

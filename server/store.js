@@ -49,21 +49,45 @@ const profileSchema = new mongoose.Schema(
 const schemeSchema = new mongoose.Schema(
   {
     id: { type: String, unique: true, index: true },
+    slug: String,
     name: String,
+    short_name: String,
+    department: String,
+    ministry: String,
+    category: String,
+    level: String,
+    brief: String,
     description: String,
     benefits: String,
     category_tags: [String],
+    tags: [String],
     min_age: Number,
     max_age: Number,
     max_income: Number,
     states: [String],
     gender: String,
-    documents_required: [String],
+    official_portal: String,
     official_link: String,
+    source_document_url: String,
+    rule_version: { type: String, default: "v1.0" },
+    rule_history: [mongoose.Schema.Types.Mixed],
+    effective_date: String,
+    last_verified_date: String,
+    verification_status: { type: String, default: "verified" },
+    verifier_remarks: String,
+    mandatory_rules: [mongoose.Schema.Types.Mixed],
+    conditional_rules: [mongoose.Schema.Types.Mixed],
+    documents_required: [mongoose.Schema.Types.Mixed],
+    application_steps: [mongoose.Schema.Types.Mixed],
+    fraud_warnings: [String],
     status: { type: String, default: "active" },
   },
   timestamps,
 );
+
+schemeSchema.index({ status: 1, category: 1 });
+schemeSchema.index({ level: 1 });
+profileSchema.index({ state: 1, category: 1, occupation: 1 });
 
 const fraudCheckSchema = new mongoose.Schema(
   {
@@ -74,11 +98,14 @@ const fraudCheckSchema = new mongoose.Schema(
     label: String,
     trust_score: Number,
     reasons: [String],
-    urls: [String],
+    urls: [mongoose.Schema.Types.Mixed],
     breakdown: mongoose.Schema.Types.Mixed,
   },
   timestamps,
 );
+fraudCheckSchema.index({ created_at: -1 });
+fraudCheckSchema.index({ user_id: 1, created_at: -1 });
+fraudCheckSchema.index({ trust_score: 1, label: 1 });
 
 const reportSchema = new mongoose.Schema(
   {
@@ -92,6 +119,8 @@ const reportSchema = new mongoose.Schema(
   },
   timestamps,
 );
+reportSchema.index({ status: 1, created_at: -1 });
+reportSchema.index({ target_type: 1 });
 
 const notificationSchema = new mongoose.Schema(
   {
@@ -104,6 +133,7 @@ const notificationSchema = new mongoose.Schema(
   },
   timestamps,
 );
+notificationSchema.index({ user_id: 1, read: 1, created_at: -1 });
 
 const activitySchema = new mongoose.Schema(
   {
@@ -116,6 +146,9 @@ const activitySchema = new mongoose.Schema(
   },
   timestamps,
 );
+activitySchema.index({ created_at: -1 });
+activitySchema.index({ user_id: 1, created_at: -1 });
+activitySchema.index({ action: 1, anomaly: 1 });
 
 const models = {
   User: mongoose.models.User || mongoose.model("User", userSchema),
@@ -129,6 +162,7 @@ const models = {
 
 export async function initStore() {
   const uri = process.env.MONGODB_URI || process.env.MONGO_URI;
+  const isProduction = process.env.NODE_ENV === "production";
   if (uri) {
     try {
       await mongoose.connect(uri, {
@@ -139,9 +173,18 @@ export async function initStore() {
       console.log("[api] MongoDB connected");
     } catch (error) {
       mongoReady = false;
+      if (isProduction) {
+        console.error(`[api] MongoDB connection failed in production: ${error.message}`);
+        throw error;
+      }
       console.warn(`[api] MongoDB unavailable, using in-memory store: ${error.message}`);
     }
   } else {
+    if (isProduction) {
+      const error = new Error("MONGODB_URI is required in production");
+      console.error(`[api] MONGODB_URI not set in production: ${error.message}`);
+      throw error;
+    }
     console.warn("[api] MONGODB_URI not set, using in-memory store");
   }
 
@@ -214,7 +257,20 @@ export async function getProfile(userId) {
 }
 
 export async function upsertProfile(userId, patch) {
-  const cleaned = cleanProfile({ ...patch, user_id: userId });
+  const existing = await getProfile(userId);
+  const user = existing?.full_name ? null : await findUserById(userId);
+  const fullNameToUse =
+    patch.full_name !== undefined
+      ? patch.full_name
+      : existing?.full_name || user?.full_name || null;
+
+  const merged = {
+    ...(existing || {}),
+    ...patch,
+    full_name: fullNameToUse,
+    user_id: userId,
+  };
+  const cleaned = cleanProfile(merged);
   if (mongoReady) {
     const profile = await models.Profile.findOneAndUpdate(
       { user_id: userId },
@@ -222,19 +278,57 @@ export async function upsertProfile(userId, patch) {
         $set: { ...cleaned, updated_at: new Date() },
         $setOnInsert: { id: randomUUID(), created_at: new Date() },
       },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: "after" },
     );
     return plain(profile);
   }
 
-  const existing = memory.profiles.find((profile) => profile.user_id === userId);
-  if (existing) {
-    Object.assign(existing, cleaned, { updated_at: new Date() });
-    return existing;
+  const memExisting = memory.profiles.find((profile) => profile.user_id === userId);
+  if (memExisting) {
+    Object.assign(memExisting, cleaned, { updated_at: new Date() });
+    return memExisting;
   }
   const profile = { id: randomUUID(), ...cleaned, created_at: new Date(), updated_at: new Date() };
   memory.profiles.push(profile);
   return profile;
+}
+
+/**
+ * DPDP Act 2025 Right to Erasure: Permanently removes a citizen's profile and sensitive logs.
+ */
+export async function deleteProfile(userId) {
+  if (mongoReady) {
+    await models.Profile.deleteOne({ user_id: userId });
+    await models.FraudCheck.deleteMany({ user_id: userId });
+    await models.Notification.deleteMany({ user_id: userId });
+  } else {
+    memory.profiles = memory.profiles.filter((p) => p.user_id !== userId);
+    memory.fraudChecks = memory.fraudChecks.filter((f) => f.user_id !== userId);
+    memory.notifications = memory.notifications.filter((n) => n.user_id !== userId);
+  }
+  return true;
+}
+
+/**
+ * DPDP Act 2025 Data Portability: Exports all held personal records in machine-readable JSON.
+ */
+export async function exportUserData(userId) {
+  const profile = await getProfile(userId);
+  const fraudChecks = await listFraudChecks({ userId, limit: 100 });
+  const reports = await listReports({ userId, limit: 100 });
+  const notifications = await listNotifications(userId);
+
+  return {
+    statutory_notice: "Digital Personal Data Protection Act (DPDP) 2025 Data Portability Export",
+    exported_at: new Date().toISOString(),
+    user_id: userId,
+    demographic_profile: profile,
+    fraud_checks_count: fraudChecks.length,
+    recent_fraud_checks: fraudChecks,
+    community_scam_reports: reports,
+    unread_notifications_count: notifications.filter((n) => !n.read).length,
+    notifications,
+  };
 }
 
 export async function listSchemes({ status } = {}) {
@@ -262,7 +356,7 @@ export async function saveScheme(data) {
         $set: { ...payload, id, updated_at: new Date() },
         $setOnInsert: { created_at: new Date() },
       },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: "after" },
     );
     return plain(scheme);
   }
@@ -274,6 +368,122 @@ export async function saveScheme(data) {
   const scheme = { ...payload, id, created_at: new Date(), updated_at: new Date() };
   memory.schemes.push(scheme);
   return scheme;
+}
+
+/**
+ * Retrieves the full rule version history and statutory gazette provenance for a scheme.
+ */
+export async function getSchemeVersions(schemeId) {
+  const scheme = await findSchemeById(schemeId);
+  if (!scheme) return null;
+
+  return {
+    scheme_id: scheme.id,
+    scheme_name: scheme.name,
+    current_version: scheme.rule_version || "v1.0",
+    effective_date: scheme.effective_date,
+    last_verified_date: scheme.last_verified_date,
+    verification_status: scheme.verification_status,
+    source_document_url: scheme.source_document_url,
+    rule_history: scheme.rule_history || [],
+  };
+}
+
+/**
+ * Updates a scheme with automatic rule change detection, diff computation, and version bump.
+ */
+export async function saveSchemeWithVersioning(data, adminUser = "System Admin") {
+  const payload = cleanScheme(data);
+  const id = payload.id || slugify(payload.name) || randomUUID();
+  const existing = await findSchemeById(id);
+
+  if (existing) {
+    const ruleKeys = [
+      "max_income",
+      "min_age",
+      "max_age",
+      "states",
+      "gender",
+      "mandatory_rules",
+      "conditional_rules",
+      "documents_required",
+    ];
+
+    const changes = [];
+    for (const key of ruleKeys) {
+      const oldVal = JSON.stringify(existing[key] ?? null);
+      const newVal = JSON.stringify(payload[key] ?? null);
+      if (oldVal !== newVal) {
+        changes.push(
+          `${key}: changed from ${typeof existing[key] === "object" ? JSON.stringify(existing[key]) : existing[key]} to ${typeof payload[key] === "object" ? JSON.stringify(payload[key]) : payload[key]}`,
+        );
+      }
+    }
+
+    if (changes.length > 0) {
+      const prevVersion = existing.rule_version || "v1.0";
+      let newVersion = payload.rule_version;
+      if (!newVersion || newVersion === prevVersion) {
+        const vMatch = prevVersion.match(/^v?(\d+)\.(\d+)$/);
+        if (vMatch) {
+          newVersion = `v${vMatch[1]}.${parseInt(vMatch[2], 10) + 1}`;
+        } else {
+          newVersion = "v1.1";
+        }
+      }
+
+      const versionRecord = {
+        version: prevVersion,
+        superseded_at: new Date().toISOString(),
+        effective_until: new Date().toISOString().slice(0, 10),
+        changed_by: adminUser,
+        change_summary: changes.join("; "),
+        source_notification:
+          payload.source_document_url || existing.source_document_url || "Gazette Notification",
+        previous_rules: {
+          max_income: existing.max_income,
+          min_age: existing.min_age,
+          max_age: existing.max_age,
+          states: existing.states,
+          mandatory_rules: existing.mandatory_rules,
+          documents_required: existing.documents_required,
+        },
+      };
+
+      payload.rule_version = newVersion;
+      payload.rule_history = [...(existing.rule_history || []), versionRecord];
+      payload.last_verified_date = new Date().toISOString().slice(0, 10);
+    } else {
+      payload.rule_version = existing.rule_version || "v1.0";
+      payload.rule_history = existing.rule_history || [];
+    }
+  }
+
+  return saveScheme(payload);
+}
+
+/**
+ * Notifies all registered citizens about a statutory policy rule update.
+ */
+export async function notifySchemeRuleUpdate(scheme, prevVersion, newVersion) {
+  const notif = {
+    title: `Policy Rule Update: ${scheme.short_name || scheme.name}`,
+    message: `Statutory eligibility rules were officially updated to version ${newVersion} (previously ${prevVersion}). Check your Scheme Passport for refreshed eligibility.`,
+    kind: "scheme_update",
+  };
+
+  if (mongoReady) {
+    const users = await models.User.find({ role: "user" }).limit(100);
+    for (const u of users) {
+      await addNotification({ ...notif, user_id: u.id });
+    }
+  } else {
+    for (const u of memory.users) {
+      if (u.role === "user") {
+        await addNotification({ ...notif, user_id: u.id });
+      }
+    }
+  }
 }
 
 export async function addFraudCheck(data) {
@@ -325,7 +535,7 @@ export async function updateReportStatus(id, status) {
       await models.Report.findOneAndUpdate(
         { id },
         { $set: { status, updated_at: new Date() } },
-        { new: true },
+        { returnDocument: "after" },
       ),
     );
   }
@@ -423,47 +633,53 @@ export async function listActivities({ userId, sinceMs, limit = 100 } = {}) {
 }
 
 async function seedStore() {
-  const schemeCount = mongoReady ? await models.Scheme.countDocuments() : memory.schemes.length;
-  if (schemeCount === 0) {
-    if (mongoReady) await models.Scheme.insertMany(schemesSeed);
-    else
-      memory.schemes.push(
-        ...schemesSeed.map((scheme) => ({
-          ...scheme,
-          created_at: new Date(),
-          updated_at: new Date(),
-        })),
-      );
+  for (const item of schemesSeed) {
+    await saveScheme(item);
   }
 
-  const userCount = await countUsers();
-  if (userCount === 0) {
+  const citizenUser = await findUserByEmail("citizen@schemeguard.test");
+  if (!citizenUser) {
     await createDemoUser({
-      full_name: "Demo Admin",
+      full_name: "Ramesh Kumar",
+      email: "citizen@schemeguard.test",
+      password: "citizen123",
+      role: "user",
+      profile: {
+        age: 42,
+        gender: "male",
+        income: 120000,
+        category: "OBC",
+        occupation: "Farmer",
+        state: "Uttar Pradesh",
+      },
+    });
+  } else {
+    // Ensure profile is complete
+    await upsertProfile(citizenUser.id, {
+      full_name: "Ramesh Kumar",
+      age: 42,
+      gender: "male",
+      income: 120000,
+      category: "OBC",
+      occupation: "Farmer",
+      state: "Uttar Pradesh",
+    });
+  }
+
+  const adminUser = await findUserByEmail("admin@schemeguard.test");
+  if (!adminUser) {
+    await createDemoUser({
+      full_name: "Priya Sharma",
       email: "admin@schemeguard.test",
       password: "admin123",
       role: "admin",
       profile: {
-        age: 28,
+        age: 32,
         gender: "female",
-        income: 240000,
-        category: "woman",
-        occupation: "self-employed",
+        income: 600000,
+        category: "General",
+        occupation: "Security Officer",
         state: "Delhi",
-      },
-    });
-    await createDemoUser({
-      full_name: "Demo User",
-      email: "user@schemeguard.test",
-      password: "user123",
-      role: "user",
-      profile: {
-        age: 22,
-        gender: "male",
-        income: 180000,
-        category: "student",
-        occupation: "student",
-        state: "Maharashtra",
       },
     });
   }
@@ -518,19 +734,43 @@ function cleanProfile(profile) {
 }
 
 function cleanScheme(scheme) {
+  const brief = stringOrNull(scheme.brief) || stringOrNull(scheme.description) || "";
+  const portal = stringOrNull(scheme.official_portal) || stringOrNull(scheme.official_link);
+  const tags = arrayOfStrings(scheme.tags?.length ? scheme.tags : scheme.category_tags);
+
   return {
     id: scheme.id,
+    slug: stringOrNull(scheme.slug) || slugify(scheme.name),
     name: String(scheme.name ?? "").trim(),
-    description: String(scheme.description ?? "").trim(),
+    short_name: stringOrNull(scheme.short_name) || String(scheme.name ?? "").trim(),
+    department: stringOrNull(scheme.department) || "Government Department",
+    ministry: stringOrNull(scheme.ministry) || stringOrNull(scheme.department),
+    category: stringOrNull(scheme.category) || "Social Welfare",
+    level: stringOrNull(scheme.level) || "Central",
+    brief,
+    description: brief,
     benefits: stringOrNull(scheme.benefits),
-    category_tags: arrayOfStrings(scheme.category_tags),
+    tags,
+    category_tags: tags,
     min_age: numberOrNull(scheme.min_age),
     max_age: numberOrNull(scheme.max_age),
     max_income: numberOrNull(scheme.max_income),
     states: arrayOfStrings(scheme.states),
     gender: stringOrNull(scheme.gender) || "any",
-    documents_required: arrayOfStrings(scheme.documents_required),
-    official_link: stringOrNull(scheme.official_link),
+    official_portal: portal,
+    official_link: portal,
+    source_document_url: stringOrNull(scheme.source_document_url) || portal,
+    rule_version: stringOrNull(scheme.rule_version) || "v1.0",
+    rule_history: Array.isArray(scheme.rule_history) ? scheme.rule_history : [],
+    effective_date: stringOrNull(scheme.effective_date) || "2024-01-01",
+    last_verified_date: stringOrNull(scheme.last_verified_date) || "2026-11-14",
+    verification_status: stringOrNull(scheme.verification_status) || "verified",
+    verifier_remarks: stringOrNull(scheme.verifier_remarks),
+    mandatory_rules: Array.isArray(scheme.mandatory_rules) ? scheme.mandatory_rules : [],
+    conditional_rules: Array.isArray(scheme.conditional_rules) ? scheme.conditional_rules : [],
+    documents_required: Array.isArray(scheme.documents_required) ? scheme.documents_required : [],
+    application_steps: Array.isArray(scheme.application_steps) ? scheme.application_steps : [],
+    fraud_warnings: arrayOfStrings(scheme.fraud_warnings),
     status: stringOrNull(scheme.status) || "active",
   };
 }

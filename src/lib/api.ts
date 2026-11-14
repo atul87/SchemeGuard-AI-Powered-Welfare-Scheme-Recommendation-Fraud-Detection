@@ -1,4 +1,10 @@
-import type { Profile, Scheme } from "@/lib/eligibility";
+import type {
+  CitizenProfile,
+  Scheme,
+  EligibilityStatus,
+  SchemeDocument,
+  SchemeApplicationStep,
+} from "@/lib/eligibility";
 
 const API_BASE =
   (import.meta.env.VITE_API_URL as string | undefined) || "http://localhost:4000/api";
@@ -19,9 +25,85 @@ export type AuthResponse = {
 
 export type Recommendation = {
   scheme: Scheme;
+  scheme_id?: string;
+  scheme_name?: string;
+  short_name?: string;
+  department?: string;
+  status: EligibilityStatus;
   eligible: boolean;
   reasons: string[];
+  satisfied_conditions?: string[];
+  failed_conditions?: string[];
+  missing_information?: string[];
+  next_step_summary?: string;
   score: number;
+  relevance_score?: number;
+};
+
+export type SchemePassport = {
+  passport_id: string;
+  generated_at: string;
+  citizen: {
+    name: string;
+    age: number | null;
+    gender: string | null;
+    income: number | null;
+    formatted_income: string;
+    category: string;
+    occupation: string;
+    state: string;
+    readiness_percentage: number;
+    missing_fields: string[];
+  };
+  summary_metrics: {
+    total_schemes_evaluated: number;
+    eligible_count: number;
+    insufficient_info_count: number;
+    ineligible_count: number;
+    unique_documents_required: number;
+  };
+  eligible_schemes: Array<{
+    scheme_id: string;
+    name: string;
+    short_name: string;
+    department: string;
+    benefits: string;
+    official_portal: string;
+    rule_version: string;
+    source_document_url: string;
+    last_verified_date: string;
+    satisfied_conditions: string[];
+    documents_required: SchemeDocument[];
+    application_steps: SchemeApplicationStep[];
+    fraud_warnings: string[];
+  }>;
+  actionable_review_schemes: Array<{
+    scheme_id: string;
+    name: string;
+    short_name: string;
+    department: string;
+    missing_information: string[];
+    next_step: string;
+  }>;
+  unified_document_checklist: Array<{
+    name: string;
+    purpose: string;
+    where_to_get: string;
+    alternatives: string[];
+    is_mandatory: boolean;
+    applicable_schemes: string[];
+  }>;
+  action_checklist: Array<{
+    id: string;
+    title: string;
+    status: string;
+    instruction: string;
+  }>;
+  trust_guarantee: {
+    is_official_sources_only: boolean;
+    last_catalog_audit: string;
+    notice: string;
+  };
 };
 
 export type FraudResult = {
@@ -30,12 +112,20 @@ export type FraudResult = {
   trustScore: number;
   reasons: string[];
   urls?: string[];
-  breakdown?: {
-    text?: { label: string; confidence: number; reasons: string[] };
-    url?: { label: string; confidence: number; reasons: string[] };
-    job?: { label: string; confidence: number; reasons: string[] };
-    video?: { label: string; confidence: number; reasons: string[] };
-  };
+  url_details?: Array<{
+    url: string;
+    hostname: string;
+    is_authentic_gov: boolean;
+    signals: Array<{ type: string; reason: string; penalty: number }>;
+  }>;
+  detected_scam_categories?: string[];
+  file_inspection?: {
+    file_name: string;
+    file_size_bytes: number;
+    sha256_hash: string | null;
+    signals: Array<{ type: string; reason: string; penalty: number }>;
+  } | null;
+  recommended_precautions?: string[];
 };
 
 export type FraudHistoryRow = {
@@ -73,12 +163,15 @@ export type ApplicationGuide = {
   tips: string[];
   coverLetter: string;
   schemeName: string;
+  shortName?: string;
   officialLink?: string | null;
+  ruleVersion?: string;
 };
 
 export type AdminDashboard = {
   fraudChecks: FraudHistoryRow[];
   reports: ReportRow[];
+  schemes?: Scheme[];
   schemesCount: number;
   usersCount: number;
   threatLogs: Array<{
@@ -86,6 +179,7 @@ export type AdminDashboard = {
     action: string;
     threat_score: number;
     anomaly: boolean;
+    metadata?: Record<string, unknown>;
     created_at: string;
   }>;
 };
@@ -170,32 +264,61 @@ export const api = {
   },
 
   profile() {
-    return apiFetch<{ profile: (Profile & { full_name?: string | null }) | null }>("/profile");
+    return apiFetch<{ profile: (CitizenProfile & { full_name?: string | null }) | null }>(
+      "/profile",
+    );
   },
 
   updateProfile(input: Record<string, unknown>) {
-    return apiFetch<{ profile: (Profile & { full_name?: string | null }) | null }>("/profile", {
-      method: "PUT",
-      body: JSON.stringify(input),
+    return apiFetch<{ profile: (CitizenProfile & { full_name?: string | null }) | null }>(
+      "/profile",
+      {
+        method: "PUT",
+        body: JSON.stringify(input),
+      },
+    );
+  },
+
+  eraseProfileData() {
+    return apiFetch<{ ok: boolean; message: string }>("/profile", {
+      method: "DELETE",
     });
+  },
+
+  exportProfileData() {
+    return apiFetch<Record<string, unknown>>("/profile/export");
   },
 
   schemes() {
     return apiFetch<{ schemes: Scheme[] }>("/schemes");
   },
 
-  recommendations(limit = 10) {
+  schemeVersions(schemeId: string) {
+    return apiFetch<{ versions: Record<string, unknown> }>(
+      `/schemes/${encodeURIComponent(schemeId)}/versions`,
+    );
+  },
+
+  recommendations(limit = 12) {
     return apiFetch<{ recommendations: Recommendation[] }>(`/recommendations?limit=${limit}`);
   },
 
-  checkFraud(input: { text: string; inputType: string; mediaMeta?: Record<string, unknown> }) {
+  passport() {
+    return apiFetch<{ passport: SchemePassport }>("/passport");
+  },
+
+  checkFraud(input: {
+    text: string;
+    inputType: string;
+    fileMeta?: Record<string, unknown> | null;
+  }) {
     return apiFetch<FraudResult>("/fraud/check", {
       method: "POST",
       body: JSON.stringify(input),
     });
   },
 
-  fraudHistory(limit = 10) {
+  fraudHistory(limit = 15) {
     return apiFetch<{ checks: FraudHistoryRow[] }>(`/fraud/history?limit=${limit}`);
   },
 
@@ -219,7 +342,13 @@ export const api = {
   },
 
   chat(messages: Array<{ role: "user" | "assistant"; content: string }>) {
-    return apiFetch<{ reply: string }>("/chat", {
+    return apiFetch<{
+      reply: string;
+      intent?: string;
+      grounded_source?: string;
+      scheme_id?: string;
+      suggested_profile_patch?: Record<string, unknown> | null;
+    }>("/chat", {
       method: "POST",
       body: JSON.stringify({ messages }),
     });

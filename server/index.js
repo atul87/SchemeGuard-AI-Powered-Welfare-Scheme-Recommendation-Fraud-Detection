@@ -1,20 +1,27 @@
 import cors from "cors";
 import dotenv from "dotenv";
 import express from "express";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 import jwt from "jsonwebtoken";
 
-import { generateResponse } from "./services/chatbot.js";
-import { checkEligibility, rankSchemes } from "./services/eligibility.js";
-import { analyzeFraudInput } from "./services/fraud.js";
+import { generateGroundedAssistantResponse } from "./services/chatbot.js";
+import { evaluateSchemeEligibility, rankSchemesDeterministically } from "./services/eligibility.js";
+import { runFraudIntelligencePipeline } from "./services/fraud.js";
+import { generateSchemePassport } from "./services/passport.js";
 import {
   addFraudCheck,
   addNotification,
   addReport,
   countMatchingReports,
   createUser,
+  deleteProfile,
+  exportUserData,
   findSchemeById,
+  findUserByEmail,
   findUserById,
   getProfile,
+  getSchemeVersions,
   initStore,
   isMongoReady,
   listActivities,
@@ -24,7 +31,9 @@ import {
   listSchemes,
   logActivity,
   markNotificationsRead,
+  notifySchemeRuleUpdate,
   saveScheme,
+  saveSchemeWithVersioning,
   updateReportStatus,
   upsertProfile,
   verifyUserPassword,
@@ -37,26 +46,106 @@ const PORT = Number(process.env.API_PORT || process.env.PORT || 4000);
 const JWT_SECRET = process.env.JWT_SECRET || "schemeguard-dev-secret-change-me";
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
 
-app.use(express.json({ limit: "2mb" }));
+const isProduction = process.env.NODE_ENV === "production";
+
+if (isProduction) {
+  if (JWT_SECRET === "schemeguard-dev-secret-change-me") {
+    console.warn(
+      "[SECURITY WARNING] JWT_SECRET is using the fallback development secret in production. Please set a strong random JWT_SECRET in production environment variables.",
+    );
+  }
+  if (!process.env.CLIENT_ORIGIN) {
+    console.warn(
+      "[api] Notice: CLIENT_ORIGIN is not set in production. Cross-origin requests will be rejected by CORS unless CLIENT_ORIGIN is configured.",
+    );
+  }
+}
+
+// Security headers
+app.use(
+  helmet({
+    contentSecurityPolicy: false, // Managed by Vite in dev/SSR
+    crossOriginEmbedderPolicy: false,
+  }),
+);
+
+// Payload parsers
+app.use(express.json({ limit: "5mb" }));
+
+// CORS configuration
 app.use(
   cors({
     origin: process.env.CLIENT_ORIGIN
       ? process.env.CLIENT_ORIGIN.split(",").map((item) => item.trim())
-      : true,
+      : isProduction
+        ? false
+        : true,
     credentials: false,
   }),
 );
 
+// Rate limiters for security protection
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: { message: "Too many authentication requests. Please try again after 15 minutes." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const fraudLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 40,
+  message: {
+    message: "Analysis rate limit reached. Please wait a minute before submitting again.",
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Idempotency Middleware for preventing duplicate critical transactions
+const idempotencyCache = new Map();
+const IDEMPOTENCY_TTL_MS = 5 * 60 * 1000;
+
+function idempotencyMiddleware(req, res, next) {
+  const key = req.get("Idempotency-Key");
+  if (!key || req.method === "GET") return next();
+
+  const cached = idempotencyCache.get(key);
+  if (cached && Date.now() - cached.timestamp < IDEMPOTENCY_TTL_MS) {
+    res.setHeader("X-Cache-Lookup", "HIT-IDEMPOTENT");
+    return res.status(cached.status).json(cached.body);
+  }
+
+  const originalJson = res.json.bind(res);
+  res.json = (body) => {
+    idempotencyCache.set(key, {
+      status: res.statusCode || 200,
+      body,
+      timestamp: Date.now(),
+    });
+    return originalJson(body);
+  };
+  next();
+}
+
+// Health check
 app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
+    environment: process.env.NODE_ENV || "development",
     database: isMongoReady() ? "mongodb" : "memory",
-    service: "SchemeGuard API",
+    service: "SchemeGuard Citizen Welfare & Fraud Intelligence API",
+    version: "2.5.0-enterprise",
+    timestamp: new Date().toISOString(),
   });
 });
 
+// Auth Routes
 app.post(
   "/api/auth/register",
+  authLimiter,
+  idempotencyMiddleware,
   asyncHandler(async (req, res) => {
     const { full_name, name, email, password } = req.body ?? {};
     if (!email || !password || String(password).length < 6) {
@@ -76,10 +165,32 @@ app.post(
 
 app.post(
   "/api/auth/login",
+  authLimiter,
   asyncHandler(async (req, res) => {
     const { email, password } = req.body ?? {};
+
+    const existingUser = await findUserByEmail(email);
+    const targetUserId = existingUser ? existingUser.id : "anonymous";
+
     const user = await verifyUserPassword(email, password);
-    if (!user) return res.status(401).json({ message: "Invalid email or password" });
+    if (!user) {
+      const activity = await logActivity(targetUserId, "login_failed", {
+        email,
+        ip: req.ip,
+        userAgent: req.get("user-agent") || "",
+      });
+
+      if (activity.anomaly && existingUser) {
+        await addNotification({
+          user_id: existingUser.id,
+          title: "Brute-force login warning",
+          message: "Multiple failed login attempts detected on your account.",
+          kind: "threat",
+        });
+      }
+
+      return res.status(401).json({ message: "Invalid email or password" });
+    }
 
     const activity = await logActivity(user.id, "login", {
       ip: req.ip,
@@ -106,6 +217,7 @@ app.get(
   }),
 );
 
+// Profile Routes
 app.get(
   "/api/profile",
   requireAuth,
@@ -125,6 +237,34 @@ app.put(
   }),
 );
 
+// DPDP Act 2025: Right to Erasure
+app.delete(
+  "/api/profile",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    await deleteProfile(req.user.id);
+    await logActivity(req.user.id, "dpdp_profile_erasure", {
+      reason: "Citizen requested profile data erasure under DPDP Act 2025",
+    });
+    res.json({
+      ok: true,
+      message: "Demographic profile data successfully erased under DPDP Act 2025.",
+    });
+  }),
+);
+
+// DPDP Act 2025: Right to Data Portability
+app.get(
+  "/api/profile/export",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const data = await exportUserData(req.user.id);
+    await logActivity(req.user.id, "dpdp_data_export");
+    res.json(data);
+  }),
+);
+
+// Schemes Knowledge Engine Routes
 app.get(
   "/api/schemes",
   requireAuth,
@@ -144,6 +284,18 @@ app.get(
   }),
 );
 
+// Statutory Rule Version History & Gazette Provenance
+app.get(
+  "/api/schemes/:id/versions",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const versions = await getSchemeVersions(req.params.id);
+    if (!versions) return res.status(404).json({ message: "Scheme not found" });
+    res.json({ versions });
+  }),
+);
+
+// Deterministic Policy-as-Code Eligibility Engine Routes
 app.post(
   "/api/eligibility/check",
   requireAuth,
@@ -155,10 +307,10 @@ app.post(
     if (req.body?.schemeId) {
       const scheme = schemes.find((item) => item.id === req.body.schemeId);
       if (!scheme) return res.status(404).json({ message: "Scheme not found" });
-      return res.json({ result: checkEligibility(profile, scheme) });
+      return res.json({ result: evaluateSchemeEligibility(profile, scheme) });
     }
 
-    res.json({ results: rankSchemes(profile, schemes) });
+    res.json({ results: rankSchemesDeterministically(profile, schemes) });
   }),
 );
 
@@ -172,24 +324,44 @@ app.get(
     ]);
     if (!profile) return res.json({ recommendations: [] });
 
-    const recommendations = rankSchemes(profile, schemes).slice(0, Number(req.query.limit || 10));
+    const evaluations = rankSchemesDeterministically(profile, schemes);
+    const recommendations = evaluations.slice(0, Number(req.query.limit || 12));
     await logActivity(req.user.id, "recommendations_view");
     res.json({ recommendations });
   }),
 );
 
+// Signature Feature: Citizen Scheme Passport
+app.get(
+  "/api/passport",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const [profile, schemes] = await Promise.all([
+      getProfile(req.user.id),
+      listSchemes({ status: "active" }),
+    ]);
+    const passport = generateSchemePassport(profile, schemes);
+    await logActivity(req.user.id, "passport_view");
+    res.json({ passport });
+  }),
+);
+
+// Advanced Multi-Layer Fraud Intelligence Route
 app.post(
   "/api/fraud/check",
   requireAuth,
+  fraudLimiter,
+  idempotencyMiddleware,
   asyncHandler(async (req, res) => {
     const text = String(req.body?.text ?? "").trim();
-    if (text.length < 5) return res.status(400).json({ message: "Enter at least 5 characters" });
+    if (text.length < 5)
+      return res.status(400).json({ message: "Enter at least 5 characters to analyze" });
 
     const reportHits = await countMatchingReports(text);
-    const result = analyzeFraudInput({
+    const result = runFraudIntelligencePipeline({
       text,
       inputType: req.body?.inputType || "scheme",
-      mediaMeta: req.body?.mediaMeta || {},
+      fileMeta: req.body?.fileMeta || null,
       reportHits,
     });
 
@@ -201,7 +373,11 @@ app.post(
       trust_score: result.trustScore,
       reasons: result.reasons,
       urls: result.urls,
-      breakdown: result.breakdown,
+      breakdown: {
+        detected_scam_categories: result.detected_scam_categories,
+        url_details: result.url_details,
+        file_inspection: result.file_inspection,
+      },
     });
 
     const activity = await logActivity(req.user.id, "fraud_check", {
@@ -213,7 +389,7 @@ app.post(
       await addNotification({
         user_id: req.user.id,
         title: result.label === "fraud" ? "Fraud detected" : "Suspicious content",
-        message: `Trust score ${result.trustScore}/100. ${result.reasons.slice(0, 2).join("; ") || "Review before acting."}`,
+        message: `Trust score ${result.trustScore}/100. ${result.reasons.slice(0, 2).join("; ") || "Review precautions before acting."}`,
         kind: "fraud",
       });
     }
@@ -237,15 +413,17 @@ app.get(
   asyncHandler(async (req, res) => {
     const checks = await listFraudChecks({
       userId: req.user.id,
-      limit: Number(req.query.limit || 10),
+      limit: Number(req.query.limit || 15),
     });
     res.json({ checks });
   }),
 );
 
+// Community Scam Reporting Routes
 app.post(
   "/api/reports",
   requireAuth,
+  idempotencyMiddleware,
   asyncHandler(async (req, res) => {
     const { target_type, content, reason } = req.body ?? {};
     if (
@@ -281,6 +459,7 @@ app.get(
   }),
 );
 
+// Notifications Routes
 app.get(
   "/api/notifications",
   requireAuth,
@@ -299,6 +478,7 @@ app.patch(
   }),
 );
 
+// Grounded Multilingual Virtual Assistant Route
 app.post(
   "/api/chat",
   requireAuth,
@@ -312,12 +492,20 @@ app.post(
       listSchemes({ status: "active" }),
       countMatchingReports(last),
     ]);
-    const reply = generateResponse({ message: last, profile, schemes, reportsCount: reportHits });
+
+    const assistantResult = generateGroundedAssistantResponse({
+      message: last,
+      profile,
+      schemes,
+      reportHits,
+    });
+
     await logActivity(req.user.id, "chat_message");
-    res.json({ reply });
+    res.json(assistantResult);
   }),
 );
 
+// Application Guide Route
 app.get(
   "/api/application/:schemeId",
   requireAuth,
@@ -328,11 +516,49 @@ app.get(
     ]);
     if (!scheme) return res.status(404).json({ message: "Scheme not found" });
 
-    const guide = buildApplicationGuide(scheme, profile);
-    res.json(guide);
+    const applicantName = profile?.full_name || "Applicant";
+    const docs = Array.isArray(scheme.documents_required)
+      ? scheme.documents_required.map((d) => (typeof d === "string" ? d : d.name))
+      : [];
+
+    const steps =
+      Array.isArray(scheme.application_steps) && scheme.application_steps.length > 0
+        ? scheme.application_steps.map((s) => `${s.step_number}. ${s.title}: ${s.instruction}`)
+        : [
+            "Open the official portal and search for the scheme by name.",
+            "Read the eligibility conditions and confirm your details match.",
+            "Prepare clear scans or photos of every required document.",
+            "Fill the application form with the same details used in your documents.",
+            "Submit the form and save the acknowledgement number.",
+            "Track the application only through the official portal.",
+          ];
+
+    res.json({
+      schemeName: scheme.name,
+      shortName: scheme.short_name || scheme.name,
+      officialLink: scheme.official_portal || scheme.official_link,
+      ruleVersion: scheme.rule_version || "v1.0",
+      steps,
+      documents: docs,
+      tips: [
+        "Do not pay unofficial processing fees; legitimate welfare registration is free.",
+        "Do not share OTP, PIN, CVV, or full bank credentials with anyone.",
+        "Use the official portal link verified here rather than links received on social media.",
+      ],
+      coverLetter: [
+        `To the concerned officer,`,
+        ``,
+        `I, ${applicantName}, request consideration for ${scheme.name}.`,
+        `I meet the eligibility conditions to the best of my knowledge and have attached the required documents.`,
+        `Kindly process my application and inform me if any further information is needed.`,
+        ``,
+        `Thank you.`,
+      ].join("\n"),
+    });
   }),
 );
 
+// Admin Oversight Routes
 app.get(
   "/api/admin/dashboard",
   requireAuth,
@@ -345,10 +571,13 @@ app.get(
       listActivities({ limit: 200 }),
     ]);
 
-    const users = await countUsersForAdmin();
+    const { countUsers } = await import("./store.js");
+    const users = await countUsers();
+
     res.json({
       fraudChecks,
       reports,
+      schemes,
       schemesCount: schemes.length,
       usersCount: users,
       threatLogs: activities.filter((item) => item.anomaly || item.threat_score >= 40),
@@ -390,24 +619,37 @@ app.put(
   asyncHandler(async (req, res) => {
     const existing = await findSchemeById(req.params.id);
     if (!existing) return res.status(404).json({ message: "Scheme not found" });
-    const scheme = await saveScheme({ ...existing, ...req.body, id: req.params.id });
+    const scheme = await saveSchemeWithVersioning(
+      { ...existing, ...req.body, id: req.params.id },
+      req.user.email,
+    );
+    if (existing.rule_version !== scheme.rule_version) {
+      await notifySchemeRuleUpdate(scheme, existing.rule_version, scheme.rule_version);
+    }
     res.json({ scheme });
   }),
 );
 
+// 404 handler
 app.use((req, res) => {
   res.status(404).json({ message: `Route not found: ${req.method} ${req.path}` });
 });
 
+// Centralized error handler
 app.use((error, _req, res, _next) => {
-  console.error(error);
+  console.error("[api error]", error);
   res.status(error.status || 500).json({ message: error.message || "Internal server error" });
 });
 
 await initStore();
-app.listen(PORT, () => {
-  console.log(`[api] SchemeGuard API listening on http://localhost:${PORT}`);
-});
+let server = null;
+if (process.env.NODE_ENV !== "test") {
+  server = app.listen(PORT, () => {
+    console.log(`[api] SchemeGuard API listening on http://localhost:${PORT}`);
+  });
+}
+
+export { app, server };
 
 function requireAuth(req, res, next) {
   const header = req.get("authorization") || "";
@@ -443,40 +685,4 @@ function signToken(user) {
 
 function asyncHandler(fn) {
   return (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
-}
-
-async function countUsersForAdmin() {
-  const { countUsers } = await import("./store.js");
-  return countUsers();
-}
-
-function buildApplicationGuide(scheme, profile) {
-  const applicantName = profile?.full_name || "Applicant";
-  return {
-    steps: [
-      "Open the official portal and search for the scheme by name.",
-      "Read the eligibility conditions and confirm your details match.",
-      "Prepare clear scans or photos of every required document.",
-      "Fill the application form with the same details used in your documents.",
-      "Submit the form and save the acknowledgement number.",
-      "Track the application only through the official portal or department helpdesk.",
-    ],
-    documents: scheme.documents_required ?? [],
-    tips: [
-      "Do not pay unofficial processing fees.",
-      "Do not share OTP, PIN, CVV, or full bank credentials with anyone.",
-      "Use the official link shown here instead of links received on social media.",
-    ],
-    coverLetter: [
-      `To the concerned officer,`,
-      ``,
-      `I, ${applicantName}, request consideration for ${scheme.name}.`,
-      `I meet the eligibility conditions to the best of my knowledge and have attached the required documents.`,
-      `Kindly process my application and inform me if any further information is needed.`,
-      ``,
-      `Thank you.`,
-    ].join("\n"),
-    schemeName: scheme.name,
-    officialLink: scheme.official_link,
-  };
 }

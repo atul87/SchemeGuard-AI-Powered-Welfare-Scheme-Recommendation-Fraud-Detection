@@ -158,10 +158,10 @@
   * {
     border-color: var(--color-border);
   }
-  html {
-    font-family: var(--font-sans);
-  }
+  html,
   body {
+    overflow-x: clip;
+    font-family: var(--font-sans);
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-feature-settings: "cv02", "cv03", "cv04", "ss01";
@@ -172,6 +172,46 @@
   .font-display {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  *:focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  header,
+  aside,
+  nav,
+  .print\:hidden,
+  [role="status"],
+  button:not(.print\:show) {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 11pt !important;
+  }
+  .print\:border-dark {
+    border: 1px solid #cbd5e1 !important;
+  }
+  .print\:break-inside-avoid {
+    break-inside: avoid !important;
   }
 }
 
