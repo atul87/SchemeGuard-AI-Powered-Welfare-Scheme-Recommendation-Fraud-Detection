@@ -94,68 +94,61 @@ function Index() {
   return (
     <div className="relative min-h-screen overflow-x-clip bg-background text-foreground">
       {/* Sovereign Ambient Background Accent (Tokens Only - No Slop) */}
-      <div
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,oklch(0.45_0.19_268/0.08),transparent_70%)] dark:bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,oklch(0.72_0.19_275/0.12),transparent_70%)]"
-        aria-hidden="true"
-      />
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-hero" aria-hidden="true" />
 
-      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-20 sm:space-y-28">
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-14 lg:px-8 space-y-20 sm:space-y-28">
         {/* HERO SECTION WITH DUAL-COLUMN LIVE INTELLIGENCE CONSOLE */}
-        <section className="grid gap-12 lg:grid-cols-12 lg:items-center">
+        <section className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-14">
           {/* Left Column: Command & Value Proposition */}
-          <div className="space-y-6 lg:col-span-7">
+          <div className="space-y-6 lg:col-span-7 lg:pr-4">
             {/* Sovereign Authority Badge */}
-            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1 text-xs font-medium text-foreground shadow-xs">
-              <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Sovereign Civic Intelligence &amp; Fraud Defense</span>
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3.5 py-1.5 text-xs font-semibold text-primary">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Verified welfare intelligence</span>
             </div>
 
             {/* Main Display Headline */}
-            <h1 className="font-display text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl lg:text-6xl leading-[1.08]">
-              Civic Welfare Discovery.
+            <h1 className="font-display text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl lg:text-6xl leading-[1.02]">
+              Find benefits.
               <br />
-              <span className="text-primary block">Zero Guesswork.</span>
-              <span className="text-foreground text-2xl sm:text-4xl lg:text-5xl font-bold block mt-1">
-                Zero Hallucination.
-              </span>
+              <span className="text-primary">Block scams.</span>
             </h1>
 
             {/* Hero Subtitle */}
-            <p className="max-w-xl text-sm sm:text-base text-muted-foreground leading-relaxed">
-              SchemeGuard mathematically matches citizens to genuine Central and State welfare
-              programs, exposes deceptive phishing portals in real-time, and generates
-              tamper-evident, CSC-ready Citizen Scheme Passports.
+            <p className="max-w-lg text-sm sm:text-base text-muted-foreground leading-relaxed">
+              Check official schemes, understand results, and spot suspicious links before sharing
+              data.
             </p>
 
             {/* Action CTA Cluster */}
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
                 to="/auth"
-                className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs sm:text-sm font-bold text-primary-foreground shadow-sm hover:opacity-95 transition"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs font-bold text-primary-foreground shadow-sm motion-safe:transition motion-reduce:transition-none hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98] sm:text-sm"
               >
-                Create Your Scheme Passport
+                Check your eligibility
                 <ArrowRight className="h-4 w-4" />
               </Link>
 
               <Link
                 to="/schemes"
-                className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-5 py-3 text-xs sm:text-sm font-bold text-foreground hover:bg-accent transition"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-card px-5 py-3 text-xs font-bold text-foreground motion-safe:transition motion-reduce:transition-none hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98] sm:text-sm"
               >
-                Browse 12 Verified Schemes
+                Browse verified schemes
               </Link>
 
               <Link
                 to="/auth"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-primary/40 bg-primary/5 px-4 py-3 text-xs font-semibold text-primary hover:bg-primary/10 transition"
-                title="Explore SchemeGuard instantly with seeded citizen data"
+                className="inline-flex min-h-11 items-center gap-1.5 px-2 text-xs font-semibold text-primary motion-safe:transition motion-reduce:transition-none hover:text-primary/80 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98]"
+                title="Explore SchemeGuard with a seeded citizen profile"
               >
                 <Zap className="h-3.5 w-3.5 text-primary" />
-                <span>Instant Citizen Demo</span>
+                <span>Try the demo</span>
               </Link>
             </div>
 
             {/* High-Trust Verification Attributes */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-border/80">
+            <div className="grid grid-cols-2 gap-3 border-t border-border/80 pt-5 sm:grid-cols-4">
               <div className="space-y-0.5">
                 <span className="text-xs font-bold text-foreground flex items-center gap-1">
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
@@ -192,211 +185,222 @@ function Index() {
 
           {/* Right Column: Interactive Live Intelligence Terminal */}
           <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-sm space-y-4">
-              {/* Terminal Navigation Bar */}
-              <div className="flex items-center justify-between border-b border-border/80 pb-3">
-                <div className="flex items-center gap-1.5">
-                  <button
-                    onClick={() => setActiveTab("passport")}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                      activeTab === "passport"
-                        ? "bg-primary text-primary-foreground shadow-xs"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
+            <div className="relative overflow-hidden rounded-3xl border border-border bg-card/90 p-5 shadow-elegant sm:p-6">
+              <div className="relative space-y-4">
+                {/* Terminal Navigation Bar */}
+                <div className="flex items-center justify-between border-b border-border/80 pb-3">
+                  <div
+                    className="flex items-center gap-1.5"
+                    role="tablist"
+                    aria-label="Product preview"
                   >
-                    Scheme Passport
-                  </button>
-                  <button
-                    onClick={() => setActiveTab("radar")}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                      activeTab === "radar"
-                        ? "bg-primary text-primary-foreground shadow-xs"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    Live Cyber Radar
-                  </button>
-                </div>
-
-                <span className="text-[11px] font-mono font-semibold text-muted-foreground flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                  LIVE
-                </span>
-              </div>
-
-              {/* TAB 1: SCHEME PASSPORT INTERACTIVE PREVIEW */}
-              {activeTab === "passport" && (
-                <div className="space-y-4">
-                  {/* Citizen Header */}
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <p className="text-[10px] font-mono uppercase text-muted-foreground">
-                        Sovereign Citizen Dossier
-                      </p>
-                      <h4 className="text-sm font-bold text-foreground">Ramesh Kumar</h4>
-                      <p className="text-xs text-muted-foreground">
-                        Agrarian Household • Domicile: Uttar Pradesh
-                      </p>
-                    </div>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                      Eligible (3 Schemes)
-                    </span>
-                  </div>
-
-                  {/* Matched Scheme Slices */}
-                  <div className="space-y-2">
-                    <div className="rounded-xl border border-border/80 bg-muted/20 p-2.5 flex items-center justify-between">
-                      <div>
-                        <p className="text-xs font-bold text-foreground">PM-KISAN</p>
-                        <p className="text-[11px] text-muted-foreground">
-                          Direct Income Support: ₹6,000 / year
-                        </p>
-                      </div>
-                      <span className="text-[10px] font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-md">
-                        100% Match
-                      </span>
-                    </div>
-
-                    <div className="rounded-xl border border-border/80 bg-muted/20 p-2.5 flex items-center justify-between">
-                      <div>
-                        <p className="text-xs font-bold text-foreground">PM Shram Yogi Maandhan</p>
-                        <p className="text-[11px] text-muted-foreground">
-                          Monthly Pension: ₹3,000 after age 60
-                        </p>
-                      </div>
-                      <span className="text-[10px] font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-md">
-                        Qualified
-                      </span>
-                    </div>
-
-                    <div className="rounded-xl border border-border/80 bg-muted/20 p-2.5 flex items-center justify-between">
-                      <div>
-                        <p className="text-xs font-bold text-foreground">PMAY Gramin Housing</p>
-                        <p className="text-[11px] text-muted-foreground">
-                          Construction Grant: ₹1,20,000
-                        </p>
-                      </div>
-                      <span className="text-[10px] font-bold text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-md">
-                        SECC Match
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Document Readiness Bar */}
-                  <div className="space-y-1.5 pt-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">CSC Document Readiness</span>
-                      <span className="font-bold text-foreground">3 of 3 Verified</span>
-                    </div>
-                    <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
-                      <div className="h-full bg-emerald-500 w-full rounded-full" />
-                    </div>
-                    <p className="text-[10px] text-muted-foreground">
-                      Aadhaar Card, Land Record (Khatauni), Bank Passbook
-                    </p>
-                  </div>
-
-                  {/* Cryptographic Seal Bar */}
-                  <div className="rounded-xl border border-border/80 bg-card p-2.5 flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-1.5">
-                      <Fingerprint className="h-3.5 w-3.5 text-primary shrink-0" />
-                      <span className="font-mono text-[11px] text-muted-foreground">
-                        SG-PASSPORT-2026-A4F9
-                      </span>
-                    </div>
                     <button
-                      onClick={copySeal}
-                      className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1"
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === "passport"}
+                      onClick={() => setActiveTab("passport")}
+                      className={`min-h-9 rounded-lg px-3 py-1.5 text-xs font-bold motion-safe:transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98] disabled:opacity-50 ${
+                        activeTab === "passport"
+                          ? "bg-primary text-primary-foreground shadow-xs"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
                     >
-                      {copiedSeal ? <Check className="h-3 w-3 text-emerald-600" /> : null}
-                      {copiedSeal ? "Copied" : "Copy Seal"}
+                      Scheme Passport
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === "radar"}
+                      onClick={() => setActiveTab("radar")}
+                      className={`min-h-9 rounded-lg px-3 py-1.5 text-xs font-bold motion-safe:transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98] disabled:opacity-50 ${
+                        activeTab === "radar"
+                          ? "bg-primary text-primary-foreground shadow-xs"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      Live Cyber Radar
                     </button>
                   </div>
 
-                  <Link
-                    to="/auth"
-                    className="block w-full text-center rounded-xl bg-primary px-3 py-2 text-xs font-bold text-primary-foreground hover:opacity-95 transition"
-                  >
-                    Generate Your Official Passport
-                  </Link>
+                  <span className="text-[11px] font-semibold text-muted-foreground">
+                    Interactive preview
+                  </span>
                 </div>
-              )}
 
-              {/* TAB 2: LIVE CYBER THREAT RADAR */}
-              {activeTab === "radar" && (
-                <div className="space-y-4">
-                  <div>
-                    <p className="text-[10px] font-mono uppercase text-muted-foreground mb-1.5">
-                      Select Simulated Test Vector
-                    </p>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {SAMPLE_SCENARIOS.map((scenario) => (
-                        <button
-                          key={scenario.id}
-                          onClick={() => setSelectedScenario(scenario)}
-                          className={`rounded-lg p-2 text-left text-xs font-bold border transition ${
-                            selectedScenario.id === scenario.id
-                              ? "border-primary bg-primary/10 text-primary"
-                              : "border-border/80 bg-muted/20 text-muted-foreground hover:text-foreground"
-                          }`}
-                        >
-                          {scenario.name}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Scanned Input Box */}
-                  <div className="rounded-xl border border-border/80 bg-muted/20 p-2.5 space-y-1">
-                    <span className="text-[10px] font-mono text-muted-foreground">
-                      Input Target:
-                    </span>
-                    <p className="text-xs font-mono break-all text-foreground font-medium">
-                      {selectedScenario.input}
-                    </p>
-                  </div>
-
-                  {/* Threat Verdict */}
-                  <div
-                    className={`rounded-xl border p-3 space-y-2 ${
-                      selectedScenario.type === "safe"
-                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
-                        : "border-destructive/30 bg-destructive/10 text-destructive dark:text-destructive-foreground"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold flex items-center gap-1.5">
-                        {selectedScenario.type === "safe" ? (
-                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                        ) : (
-                          <ShieldAlert className="h-4 w-4 text-destructive" />
-                        )}
-                        {selectedScenario.verdict}
-                      </span>
-                      <span className="font-mono text-xs font-extrabold">
-                        Risk: {selectedScenario.riskScore}/100
+                {/* TAB 1: SCHEME PASSPORT INTERACTIVE PREVIEW */}
+                {activeTab === "passport" && (
+                  <div className="space-y-4">
+                    {/* Citizen Header */}
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <p className="text-xs text-muted-foreground">Sovereign Citizen Dossier</p>
+                        <h4 className="text-sm font-bold text-foreground">Ramesh Kumar</h4>
+                        <p className="text-xs text-muted-foreground">
+                          Agrarian Household • Domicile: Uttar Pradesh
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                        Eligible (3 Schemes)
                       </span>
                     </div>
 
-                    <ul className="space-y-1 text-[11px] list-disc list-inside">
-                      {selectedScenario.flags.map((flag, idx) => (
-                        <li key={idx}>{flag}</li>
-                      ))}
-                    </ul>
+                    {/* Matched Scheme Slices */}
+                    <div className="space-y-2">
+                      <div className="rounded-xl border border-border/80 bg-muted/20 p-2.5 flex items-center justify-between">
+                        <div>
+                          <p className="text-xs font-bold text-foreground">PM-KISAN</p>
+                          <p className="text-[11px] text-muted-foreground">
+                            Direct Income Support: ₹6,000 / year
+                          </p>
+                        </div>
+                        <span className="text-[10px] font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-md">
+                          100% Match
+                        </span>
+                      </div>
 
-                    <p className="text-[11px] pt-1 border-t border-border/50 text-foreground/80 font-medium">
-                      Action: {selectedScenario.recommendation}
-                    </p>
+                      <div className="rounded-xl border border-border/80 bg-muted/20 p-2.5 flex items-center justify-between">
+                        <div>
+                          <p className="text-xs font-bold text-foreground">
+                            PM Shram Yogi Maandhan
+                          </p>
+                          <p className="text-[11px] text-muted-foreground">
+                            Monthly Pension: ₹3,000 after age 60
+                          </p>
+                        </div>
+                        <span className="text-[10px] font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-md">
+                          Qualified
+                        </span>
+                      </div>
+
+                      <div className="rounded-xl border border-border/80 bg-muted/20 p-2.5 flex items-center justify-between">
+                        <div>
+                          <p className="text-xs font-bold text-foreground">PMAY Gramin Housing</p>
+                          <p className="text-[11px] text-muted-foreground">
+                            Construction Grant: ₹1,20,000
+                          </p>
+                        </div>
+                        <span className="text-[10px] font-bold text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-md">
+                          SECC Match
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Document Readiness Bar */}
+                    <div className="space-y-1.5 pt-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">CSC Document Readiness</span>
+                        <span className="font-bold text-foreground">3 of 3 Verified</span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                        <div className="h-full bg-emerald-500 w-full rounded-full" />
+                      </div>
+                      <p className="text-[10px] text-muted-foreground">
+                        Aadhaar Card, Land Record (Khatauni), Bank Passbook
+                      </p>
+                    </div>
+
+                    {/* Cryptographic Seal Bar */}
+                    <div className="rounded-xl border border-border/80 bg-card p-2.5 flex items-center justify-between text-xs">
+                      <div className="flex items-center gap-1.5">
+                        <Fingerprint className="h-3.5 w-3.5 text-primary shrink-0" />
+                        <span className="font-mono text-[11px] text-muted-foreground">
+                          SG-PASSPORT-2026-A4F9
+                        </span>
+                      </div>
+                      <button
+                        onClick={copySeal}
+                        className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98]"
+                      >
+                        {copiedSeal ? <Check className="h-3 w-3 text-emerald-600" /> : null}
+                        {copiedSeal ? "Copied" : "Copy Seal"}
+                      </button>
+                    </div>
+
+                    <Link
+                      to="/auth"
+                      className="block min-h-11 w-full rounded-xl bg-primary px-3 py-3 text-center text-xs font-bold text-primary-foreground transition hover:bg-primary/90"
+                    >
+                      Build your passport
+                    </Link>
                   </div>
+                )}
 
-                  <Link
-                    to="/fraud"
-                    className="block w-full text-center rounded-xl border border-border bg-card px-3 py-2 text-xs font-bold text-foreground hover:bg-accent transition"
-                  >
-                    Open Full Cyber Threat Scanner
-                  </Link>
-                </div>
-              )}
+                {/* TAB 2: LIVE CYBER THREAT RADAR */}
+                {activeTab === "radar" && (
+                  <div className="space-y-4">
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1.5">
+                        Select Simulated Test Vector
+                      </p>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {SAMPLE_SCENARIOS.map((scenario) => (
+                          <button
+                            key={scenario.id}
+                            onClick={() => setSelectedScenario(scenario)}
+                            className={`min-h-11 rounded-lg p-2 text-left text-xs font-bold border motion-safe:transition motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98] disabled:opacity-50 ${
+                              selectedScenario.id === scenario.id
+                                ? "border-primary bg-primary/10 text-primary"
+                                : "border-border/80 bg-muted/20 text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            {scenario.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Scanned Input Box */}
+                    <div className="rounded-xl border border-border/80 bg-muted/20 p-2.5 space-y-1">
+                      <span className="text-[10px] font-mono text-muted-foreground">
+                        Input Target:
+                      </span>
+                      <p className="text-xs font-mono break-all text-foreground font-medium">
+                        {selectedScenario.input}
+                      </p>
+                    </div>
+
+                    {/* Threat Verdict */}
+                    <div
+                      className={`rounded-xl border p-3 space-y-2 ${
+                        selectedScenario.type === "safe"
+                          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+                          : "border-destructive/30 bg-destructive/10 text-destructive dark:text-destructive-foreground"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold flex items-center gap-1.5">
+                          {selectedScenario.type === "safe" ? (
+                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                          ) : (
+                            <ShieldAlert className="h-4 w-4 text-destructive" />
+                          )}
+                          {selectedScenario.verdict}
+                        </span>
+                        <span className="font-mono text-xs font-extrabold">
+                          Risk: {selectedScenario.riskScore}/100
+                        </span>
+                      </div>
+
+                      <ul className="space-y-1 text-[11px] list-disc list-inside">
+                        {selectedScenario.flags.map((flag, idx) => (
+                          <li key={idx}>{flag}</li>
+                        ))}
+                      </ul>
+
+                      <p className="text-[11px] pt-1 border-t border-border/50 text-foreground/80 font-medium">
+                        Action: {selectedScenario.recommendation}
+                      </p>
+                    </div>
+
+                    <Link
+                      to="/fraud"
+                      className="block min-h-11 w-full rounded-xl border border-border bg-card px-3 py-3 text-center text-xs font-bold text-foreground transition hover:bg-accent"
+                    >
+                      Open the full scanner
+                    </Link>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </section>
@@ -499,9 +503,7 @@ function Index() {
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <Search className="h-5 w-5" />
                 </div>
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
-                  Pillar 1: Discover
-                </span>
+                <span className="text-xs font-bold text-muted-foreground">Pillar 1: Discover</span>
                 <h3 className="font-display text-base font-bold text-foreground leading-snug">
                   Verified Scheme Knowledge
                 </h3>
@@ -527,9 +529,7 @@ function Index() {
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
                   <ShieldAlert className="h-5 w-5" />
                 </div>
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
-                  Pillar 2: Protect
-                </span>
+                <span className="text-xs font-bold text-muted-foreground">Pillar 2: Protect</span>
                 <h3 className="font-display text-base font-bold text-foreground leading-snug">
                   SSRF-Safe Fraud Scanner
                 </h3>
@@ -555,9 +555,7 @@ function Index() {
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
                   <Award className="h-5 w-5" />
                 </div>
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
-                  Pillar 3: Assist
-                </span>
+                <span className="text-xs font-bold text-muted-foreground">Pillar 3: Assist</span>
                 <h3 className="font-display text-base font-bold text-foreground leading-snug">
                   Citizen Scheme Passport
                 </h3>
@@ -646,8 +644,11 @@ function Index() {
               </p>
             </div>
 
-            <Link to="/auth" className="text-xs font-bold text-primary hover:underline shrink-0">
-              Learn about privacy rights &rarr;
+            <Link
+              to="/auth"
+              className="text-xs font-bold text-primary hover:underline shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              View privacy rights
             </Link>
           </div>
         </section>

@@ -86,7 +86,7 @@ function SchemesPage() {
 
       // Level filter (central vs state)
       if (selectedLevel !== "all") {
-        if (scheme.level !== selectedLevel) return false;
+        if (scheme.level.toLowerCase() !== selectedLevel) return false;
       }
 
       // Eligibility filter

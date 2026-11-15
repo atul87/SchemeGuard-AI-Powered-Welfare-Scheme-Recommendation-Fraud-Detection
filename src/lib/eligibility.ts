@@ -87,6 +87,9 @@ export type Scheme = {
   benefits: string;
   official_portal: string;
   source_document_url: string;
+  min_age?: number | null;
+  max_age?: number | null;
+  max_income?: number | null;
   rule_version: string;
   rule_history?: SchemeRuleVersion[];
   effective_date: string;

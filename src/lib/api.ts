@@ -122,6 +122,7 @@ export type FraudResult = {
   file_inspection?: {
     file_name: string;
     file_size_bytes: number;
+    sha256?: string | null;
     sha256_hash: string | null;
     signals: Array<{ type: string; reason: string; penalty: number }>;
   } | null;
