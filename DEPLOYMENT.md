@@ -1,8 +1,9 @@
 # SchemeGuard — Production Deployment & Operations Guide
+
 **Document Version**: 2.5.0-PROD  
 **Classification**: Enterprise GovTech Deployment Architecture & Production Runbook  
 **Audience**: DevOps Engineers, Full-Stack Developers, Cloud Architects, and Viva Examiners  
-**Status**: DEPLOYMENT READY (VERIFIED)  
+**Status**: DEPLOYMENT READY (VERIFIED)
 
 ---
 
@@ -12,15 +13,15 @@ This codebase has passed rigorous pre-flight engineering checks. Every component
 
 ### Production Pre-Flight Scorecard
 
-| Verification Dimension | Status | Verification Command | Empirical Result |
-| :--- | :---: | :--- | :--- |
-| **Frontend Production Build** | **PASSED** | `npm run build` | Zero compilation errors. Generated `.output/public` (client assets) and `.output/server` (Nitro SSR bundle). |
-| **Backend Unit & Integration Tests**| **PASSED** | `npm test` | **85 / 85 tests passing (100% green)** across 7 suites in 1.73s. |
-| **Browser End-to-End Workflows** | **PASSED** | Playwright Chromium E2E | **10 / 10 complete user journeys passing (100% green)** with 16 photographic proofs and 0 console errors. |
-| **Code Style & Lint Hygiene** | **PASSED** | `npm run lint` | 0 ESLint errors across all production files. |
-| **Application Start Script** | **PASSED** | `npm start` | Configured `"start": "node server/index.js"`. Verified clean startup on port 4000. |
-| **Database Fail-Safe** | **PASSED** | `NODE_ENV=production` check | Enforces valid `MONGODB_URI` connection in production, preventing unintended in-memory data loss. |
-| **Security Telemetry & Health** | **PASSED** | `GET /api/health` | Exposes uptime, environment, MongoDB cluster state, and microservice status. |
+| Verification Dimension               |   Status   | Verification Command        | Empirical Result                                                                                             |
+| :----------------------------------- | :--------: | :-------------------------- | :----------------------------------------------------------------------------------------------------------- |
+| **Frontend Production Build**        | **PASSED** | `npm run build`             | Zero compilation errors. Generated `.output/public` (client assets) and `.output/server` (Nitro SSR bundle). |
+| **Backend Unit & Integration Tests** | **PASSED** | `npm test`                  | **85 / 85 tests passing (100% green)** across 7 suites in 1.73s.                                             |
+| **Browser End-to-End Workflows**     | **PASSED** | Playwright Chromium E2E     | **10 / 10 complete user journeys passing (100% green)** with 16 photographic proofs and 0 console errors.    |
+| **Code Style & Lint Hygiene**        | **PASSED** | `npm run lint`              | 0 ESLint errors across all production files.                                                                 |
+| **Application Start Script**         | **PASSED** | `npm start`                 | Configured `"start": "node server/index.js"`. Verified clean startup on port 4000.                           |
+| **Database Fail-Safe**               | **PASSED** | `NODE_ENV=production` check | Enforces valid `MONGODB_URI` connection in production, preventing unintended in-memory data loss.            |
+| **Security Telemetry & Health**      | **PASSED** | `GET /api/health`           | Exposes uptime, environment, MongoDB cluster state, and microservice status.                                 |
 
 ---
 
@@ -30,24 +31,24 @@ Configure these environment variables in your hosting provider's dashboard (Rend
 
 ### 2.1 Backend Environment Variables (Express API Server)
 
-| Variable | Required in Prod? | Default (Dev) | Description & Production Guidance |
-| :--- | :---: | :--- | :--- |
-| `NODE_ENV` | **YES** | `development` | Set to `production` to activate strict CORS, disable dev stack traces, and mandate MongoDB. |
-| `PORT` or `API_PORT` | Optional | `4000` | Port for the Express API server. Assigned automatically by Render/Railway/Heroku. |
-| `MONGODB_URI` | **YES** | `mongodb://127.0.0.1:27017/schemeguard` | MongoDB connection string (e.g., MongoDB Atlas `mongodb+srv://user:pass@cluster0.mongodb.net/schemeguard?retryWrites=true&w=majority`). |
-| `MONGODB_DB` | Optional | `schemeguard` | Specific database name in the MongoDB cluster. |
-| `JWT_SECRET` | **YES** | *Dev fallback warning* | High-entropy random cryptographic key (minimum 32 characters) used to sign citizen & admin session tokens. |
-| `JWT_EXPIRES_IN` | Optional | `7d` | Token expiry duration (e.g., `7d`, `24h`). |
-| `CLIENT_ORIGIN` | **YES** | `false` (in prod) | Comma-separated list of allowed frontend domains for CORS (e.g., `https://schemeguard.lovable.app,https://schemeguard.org`). |
-| `DEFAULT_ADMIN_EMAIL` | Optional | *(First user auto-promoted)* | Email address automatically granted `admin` role upon registration. |
-| `ENABLE_DEMO_ACCOUNTS`| Optional | `false` (in prod) | Gating switch for 1-click citizen demo login. Set to `false` in production for strict security. |
+| Variable               | Required in Prod? | Default (Dev)                           | Description & Production Guidance                                                                                                       |
+| :--------------------- | :---------------: | :-------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`             |      **YES**      | `development`                           | Set to `production` to activate strict CORS, disable dev stack traces, and mandate MongoDB.                                             |
+| `PORT` or `API_PORT`   |     Optional      | `4000`                                  | Port for the Express API server. Assigned automatically by Render/Railway/Heroku.                                                       |
+| `MONGODB_URI`          |      **YES**      | `mongodb://127.0.0.1:27017/schemeguard` | MongoDB connection string (e.g., MongoDB Atlas `mongodb+srv://user:pass@cluster0.mongodb.net/schemeguard?retryWrites=true&w=majority`). |
+| `MONGODB_DB`           |     Optional      | `schemeguard`                           | Specific database name in the MongoDB cluster.                                                                                          |
+| `JWT_SECRET`           |      **YES**      | _Dev fallback warning_                  | High-entropy random cryptographic key (minimum 32 characters) used to sign citizen & admin session tokens.                              |
+| `JWT_EXPIRES_IN`       |     Optional      | `7d`                                    | Token expiry duration (e.g., `7d`, `24h`).                                                                                              |
+| `CLIENT_ORIGIN`        |      **YES**      | `false` (in prod)                       | Comma-separated list of allowed frontend domains for CORS (e.g., `https://schemeguard.lovable.app,https://schemeguard.org`).            |
+| `DEFAULT_ADMIN_EMAIL`  |     Optional      | _(First user auto-promoted)_            | Email address automatically granted `admin` role upon registration.                                                                     |
+| `ENABLE_DEMO_ACCOUNTS` |     Optional      | `false` (in prod)                       | Gating switch for 1-click citizen demo login. Set to `false` in production for strict security.                                         |
 
 ### 2.2 Frontend Environment Variables (Vite & TanStack Start)
 
-| Variable | Required in Prod? | Default (Dev) | Description & Production Guidance |
-| :--- | :---: | :--- | :--- |
-| `VITE_API_URL` | **YES** | `http://localhost:4000/api` | The fully qualified public URL pointing to your backend Express API (e.g., `https://api.schemeguard.org/api` or `https://schemeguard-backend.onrender.com/api`). |
-| `VITE_ENABLE_DEMO` | Optional | `true` | Set to `false` to hide the 1-click demo login buttons on the production landing page. |
+| Variable           | Required in Prod? | Default (Dev)               | Description & Production Guidance                                                                                                                                |
+| :----------------- | :---------------: | :-------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_API_URL`     |      **YES**      | `http://localhost:4000/api` | The fully qualified public URL pointing to your backend Express API (e.g., `https://api.schemeguard.org/api` or `https://schemeguard-backend.onrender.com/api`). |
+| `VITE_ENABLE_DEMO` |     Optional      | `true`                      | Set to `false` to hide the 1-click demo login buttons on the production landing page.                                                                            |
 
 ---
 
@@ -58,21 +59,21 @@ Configure these environment variables in your hosting provider's dashboard (Rend
 ```mermaid
 flowchart LR
     Citizen["Citizen Browser"]
-    
+
     subgraph FrontendHosting ["Edge Frontend (Lovable / Cloudflare / Vercel)"]
         CDN["Global Edge CDN"]
         ReactApp["React 19 + TanStack Start SSR"]
     end
-    
+
     subgraph BackendHosting ["Cloud Backend (Render / Railway / Fly.io)"]
         API["Node.js 24 + Express 5 API"]
         SSRF["SSRF Defense & Rate Limiters"]
     end
-    
+
     subgraph DatabaseTier ["Managed Cloud Database"]
         Atlas[("MongoDB Atlas Replica Set")]
     end
-    
+
     Citizen -->|HTTPS GET /| CDN
     CDN --> ReactApp
     Citizen -->|HTTPS API Calls /api/*| API
@@ -81,6 +82,7 @@ flowchart LR
 ```
 
 #### Step-by-Step Setup:
+
 1. **Provision MongoDB Atlas Database**:
    - Create a free or dedicated cluster on [MongoDB Atlas](https://www.mongodb.com/cloud/atlas).
    - In **Network Access**, add `0.0.0.0/0` (or your backend provider's egress IP range).
@@ -180,7 +182,9 @@ For deployment on AWS EC2, DigitalOcean Droplet, Hetzner, or a private Linux VPS
 ## 4. Production Health Monitoring & Maintenance
 
 ### 4.1 Health Check API
+
 Query the live endpoint to verify cluster status:
+
 - **Endpoint**: `GET /api/health`
 - **Sample Production Output**:
   ```json
@@ -195,7 +199,9 @@ Query the live endpoint to verify cluster status:
   ```
 
 ### 4.2 Database Index Verification
+
 Ensure compound indexes are active in MongoDB:
+
 ```javascript
 // Connect via mongosh
 use schemeguard;
@@ -206,6 +212,7 @@ db.activities.getIndexes();
 ```
 
 ### 4.3 Backup & Disaster Recovery
+
 - **Daily Automated MongoDB Dump**:
   ```bash
   mongodump --uri="mongodb+srv://user:pass@cluster0.mongodb.net/schemeguard" --gzip --archive=/backups/schemeguard_$(date +%F).gz

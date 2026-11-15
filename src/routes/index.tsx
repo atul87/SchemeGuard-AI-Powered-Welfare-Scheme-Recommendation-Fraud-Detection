@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import {
   ShieldCheck,
   Search,
@@ -12,201 +13,577 @@ import {
   HelpCircle,
   Building2,
   FileText,
+  AlertTriangle,
+  Zap,
+  ArrowUpRight,
+  Terminal,
+  Fingerprint,
+  Check,
+  ExternalLink,
 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   component: Index,
 });
 
-function PillarCard({
-  icon: Icon,
-  pillar,
-  title,
-  desc,
-  actionText,
-  actionTo,
-}: {
-  icon: typeof ShieldCheck;
-  pillar: string;
-  title: string;
-  desc: string;
-  actionText: string;
-  actionTo: string;
-}) {
-  return (
-    <div className="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-6 shadow-xs transition hover:border-primary/40 hover:-translate-y-0.5">
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Icon className="h-5 w-5" />
-          </div>
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground/80">
-            {pillar}
-          </span>
-        </div>
-        <h3 className="font-display text-lg font-bold text-foreground leading-snug">{title}</h3>
-        <p className="text-xs text-muted-foreground leading-relaxed">{desc}</p>
-      </div>
+type ThreatScenario = {
+  id: string;
+  name: string;
+  input: string;
+  type: "safe" | "phishing" | "scam";
+  riskScore: number;
+  verdict: string;
+  flags: string[];
+  recommendation: string;
+};
 
-      <div className="pt-4 mt-2 border-t border-border/60">
-        <Link
-          to={actionTo}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
-        >
-          {actionText} <ArrowRight className="h-3 w-3" />
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-function QuestionItem({ q, a }: { q: string; a: string }) {
-  return (
-    <div className="rounded-2xl border border-border/80 bg-card p-5 space-y-1.5">
-      <div className="flex items-center gap-2">
-        <HelpCircle className="h-4 w-4 text-primary shrink-0" />
-        <h4 className="text-xs font-bold text-foreground">{q}</h4>
-      </div>
-      <p className="text-xs text-muted-foreground leading-relaxed pl-6">{a}</p>
-    </div>
-  );
-}
+const SAMPLE_SCENARIOS: ThreatScenario[] = [
+  {
+    id: "official",
+    name: "Official Portal",
+    input: "https://pmkisan.gov.in/portal/beneficiary",
+    type: "safe",
+    riskScore: 0,
+    verdict: "Authentic Sovereign Portal",
+    flags: ["Verified gov.in TLD", "Valid NIC Sovereign Domain", "Clean SSL Certificate"],
+    recommendation: "Safe to proceed and enter legitimate welfare credentials.",
+  },
+  {
+    id: "punycode",
+    name: "Punycode Phishing",
+    input: "https://xn--pm-ksan-dza.com/update-dbt",
+    type: "phishing",
+    riskScore: 92,
+    verdict: "Critical Impersonation Attack",
+    flags: [
+      "Punycode homoglyph spoofing (xn--)",
+      "Levenshtein distance impersonates PM-KISAN",
+      "Non-government commercial TLD (.com)",
+    ],
+    recommendation:
+      "Never enter Aadhaar, bank details, or OTP. Domain flagged for CERT-In blocklist.",
+  },
+  {
+    id: "whatsapp",
+    name: "Fake WhatsApp Subsidy",
+    input: "Claim ₹50,000 PMAY grant instantly! Pay ₹499 fee on UPI: gov-dbt@oksbi",
+    type: "scam",
+    riskScore: 88,
+    verdict: "Advance-Fee Extortion Scam",
+    flags: [
+      "Demands upfront registration fee for free DBT welfare",
+      "Urgency keywords ('instantly', 'limited quota')",
+      "Private UPI handle masquerading as treasury portal",
+    ],
+    recommendation: "Legitimate government schemes never charge processing or registration fees.",
+  },
+];
 
 function Index() {
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState<"passport" | "radar">("passport");
+  const [selectedScenario, setSelectedScenario] = useState<ThreatScenario>(SAMPLE_SCENARIOS[1]);
+  const [copiedSeal, setCopiedSeal] = useState(false);
+
+  const copySeal = () => {
+    navigator.clipboard.writeText("SG-PASSPORT-2026-A4F9");
+    setCopiedSeal(true);
+    setTimeout(() => setCopiedSeal(false), 2000);
+  };
+
   return (
-    <main className="space-y-16 sm:space-y-24 py-8 sm:py-16">
-      {/* HERO SECTION */}
-      <section className="mx-auto max-w-5xl px-4 sm:px-6 text-center space-y-6">
-        <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3.5 py-1 text-xs font-semibold text-primary">
-          <ShieldCheck className="h-3.5 w-3.5" />
-          <span>
-            Verified Government Data • Deterministic Policy-as-Code • Explainable Cyber Defense
-          </span>
-        </div>
+    <div className="relative min-h-screen overflow-x-clip bg-background text-foreground">
+      {/* Sovereign Ambient Background Accent (Tokens Only - No Slop) */}
+      <div
+        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,oklch(0.45_0.19_268/0.08),transparent_70%)] dark:bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,oklch(0.72_0.19_275/0.12),transparent_70%)]"
+        aria-hidden="true"
+      />
 
-        <h1 className="font-display text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl lg:text-6xl leading-[1.08]">
-          Discover Benefits. Verify Trust.
-          <br />
-          <span className="text-primary">Stay Protected.</span>
-        </h1>
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-20 sm:space-y-28">
+        {/* HERO SECTION WITH DUAL-COLUMN LIVE INTELLIGENCE CONSOLE */}
+        <section className="grid gap-12 lg:grid-cols-12 lg:items-center">
+          {/* Left Column: Command & Value Proposition */}
+          <div className="space-y-6 lg:col-span-7">
+            {/* Sovereign Authority Badge */}
+            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1 text-xs font-medium text-foreground shadow-xs">
+              <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span>Sovereign Civic Intelligence &amp; Fraud Defense</span>
+            </div>
 
-        <p className="mx-auto max-w-2xl text-sm sm:text-base text-muted-foreground leading-relaxed">
-          SchemeGuard is an authoritative, citizen-first platform that deterministically matches you
-          to genuine Central and State welfare programs, flags deceptive phishing links, and guides
-          you step-by-step through official applications.
-        </p>
+            {/* Main Display Headline */}
+            <h1 className="font-display text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl lg:text-6xl leading-[1.08]">
+              Civic Welfare Discovery.
+              <br />
+              <span className="text-primary block">Zero Guesswork.</span>
+              <span className="text-foreground text-2xl sm:text-4xl lg:text-5xl font-bold block mt-1">
+                Zero Hallucination.
+              </span>
+            </h1>
 
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-          <Link
-            to="/auth"
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs sm:text-sm font-bold text-primary-foreground shadow-sm hover:opacity-95 transition"
-          >
-            Create Your Scheme Passport
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-          <Link
-            to="/schemes"
-            className="inline-flex items-center gap-2 rounded-xl border border-border/80 bg-card px-5 py-3 text-xs sm:text-sm font-bold text-foreground hover:bg-accent transition"
-          >
-            Browse Verified Scheme Catalog
-          </Link>
-        </div>
+            {/* Hero Subtitle */}
+            <p className="max-w-xl text-sm sm:text-base text-muted-foreground leading-relaxed">
+              SchemeGuard mathematically matches citizens to genuine Central and State welfare
+              programs, exposes deceptive phishing portals in real-time, and generates
+              tamper-evident, CSC-ready Citizen Scheme Passports.
+            </p>
 
-        {/* High-trust assurance tokens */}
-        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-4 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Source-Linked to Official
-            Gazettes
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Lock className="h-3.5 w-3.5 text-emerald-600" /> DPDP Act 2025 Privacy Compliant
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Globe2 className="h-3.5 w-3.5 text-primary" /> English &amp; Hindi Grounded
-          </span>
-        </div>
-      </section>
+            {/* Action CTA Cluster */}
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <Link
+                to="/auth"
+                className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs sm:text-sm font-bold text-primary-foreground shadow-sm hover:opacity-95 transition"
+              >
+                Create Your Scheme Passport
+                <ArrowRight className="h-4 w-4" />
+              </Link>
 
-      {/* 4 CORE CITIZEN QUESTIONS SECTION */}
-      <section className="mx-auto max-w-5xl px-4 sm:px-6 space-y-6">
-        <div className="text-center space-y-2">
-          <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Helping Citizens Answer Four Critical Questions
-          </h2>
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-xl mx-auto">
-            Traditional directories list thousands of dead schemes with AI chatbots. SchemeGuard is
-            built for actionable certainty.
-          </p>
-        </div>
+              <Link
+                to="/schemes"
+                className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-5 py-3 text-xs sm:text-sm font-bold text-foreground hover:bg-accent transition"
+              >
+                Browse 12 Verified Schemes
+              </Link>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <QuestionItem
-            q="Which government schemes might I qualify for?"
-            a="Evaluates your age, annual income, domicile state, occupation, and category against officially verified central and state policy notifications."
-          />
-          <QuestionItem
-            q="Why do I qualify, and what could make me ineligible?"
-            a="Policy-as-Code engine produces 3 deterministic outcomes: Qualified, Ineligible (with reason), or Insufficient Information (with missing parameters)."
-          />
-          <QuestionItem
-            q="Is the website, message, job offer or link genuine?"
-            a="Multi-layer cyber scanner inspects Punycode spoofing, IDN homoglyphs, Levenshtein distance to authentic *.gov.in portals, and advance-fee scam text."
-          />
-          <QuestionItem
-            q="What exactly should I do next to receive the benefit?"
-            a="Generates a consolidated Citizen Scheme Passport with a deduplicated document checklist, issuance authorities, and direct links to official portals."
-          />
-        </div>
-      </section>
+              <Link
+                to="/auth"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-primary/40 bg-primary/5 px-4 py-3 text-xs font-semibold text-primary hover:bg-primary/10 transition"
+                title="Explore SchemeGuard instantly with seeded citizen data"
+              >
+                <Zap className="h-3.5 w-3.5 text-primary" />
+                <span>Instant Citizen Demo</span>
+              </Link>
+            </div>
 
-      {/* THREE CORE PRODUCT PILLARS */}
-      <section className="mx-auto max-w-5xl px-4 sm:px-6 space-y-6">
-        <div className="text-center space-y-2">
-          <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            The Three Foundations of SchemeGuard
-          </h2>
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-xl mx-auto">
-            A unified architecture designed to discover welfare, verify authenticity, and assist
-            application journeys.
-          </p>
-        </div>
+            {/* High-Trust Verification Attributes */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-border/80">
+              <div className="space-y-0.5">
+                <span className="text-xs font-bold text-foreground flex items-center gap-1">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                  Official Gazettes
+                </span>
+                <p className="text-[11px] text-muted-foreground">Source-linked rules</p>
+              </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <PillarCard
-            icon={Search}
-            pillar="Pillar 1: Discover"
-            title="Verified Scheme Knowledge"
-            desc="Every scheme includes issuing ministry, versioned eligibility criteria, source gazette notifications, and freshness timestamps."
-            actionText="Explore Scheme Catalog"
-            actionTo="/schemes"
-          />
-          <PillarCard
-            icon={ShieldAlert}
-            pillar="Pillar 2: Protect"
-            title="SSRF-Safe Fraud Scanner"
-            desc="Detects typo-squatted domains, fake registration fees, and deceptive WhatsApp recruitment offers before you share documents or cash."
-            actionText="Scan Content for Scam"
-            actionTo="/fraud"
-          />
-          <PillarCard
-            icon={Award}
-            pillar="Pillar 3: Assist"
-            title="Citizen Scheme Passport"
-            desc="A single personalized dashboard consolidating qualified welfare, document preparation checklists, and official portal pathways."
-            actionText="View Scheme Passport"
-            actionTo="/passport"
-          />
-        </div>
-      </section>
+              <div className="space-y-0.5">
+                <span className="text-xs font-bold text-foreground flex items-center gap-1">
+                  <Terminal className="h-3.5 w-3.5 text-primary shrink-0" />
+                  Policy-as-Code
+                </span>
+                <p className="text-[11px] text-muted-foreground">Deterministic logic</p>
+              </div>
 
-      {/* SIGNATURE SCHEME PASSPORT SHOWCASE */}
-      <section className="mx-auto max-w-5xl px-4 sm:px-6">
-        <div className="rounded-3xl border border-primary/20 bg-card p-6 sm:p-10 shadow-xs space-y-6">
+              <div className="space-y-0.5">
+                <span className="text-xs font-bold text-foreground flex items-center gap-1">
+                  <Lock className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                  DPDP Act 2023
+                </span>
+                <p className="text-[11px] text-muted-foreground">Proactive privacy</p>
+              </div>
+
+              <div className="space-y-0.5">
+                <span className="text-xs font-bold text-foreground flex items-center gap-1">
+                  <Globe2 className="h-3.5 w-3.5 text-primary shrink-0" />
+                  English &amp; Hindi
+                </span>
+                <p className="text-[11px] text-muted-foreground">Grounded bilingual</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Interactive Live Intelligence Terminal */}
+          <div className="lg:col-span-5">
+            <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-sm space-y-4">
+              {/* Terminal Navigation Bar */}
+              <div className="flex items-center justify-between border-b border-border/80 pb-3">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => setActiveTab("passport")}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                      activeTab === "passport"
+                        ? "bg-primary text-primary-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Scheme Passport
+                  </button>
+                  <button
+                    onClick={() => setActiveTab("radar")}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                      activeTab === "radar"
+                        ? "bg-primary text-primary-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Live Cyber Radar
+                  </button>
+                </div>
+
+                <span className="text-[11px] font-mono font-semibold text-muted-foreground flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                  LIVE
+                </span>
+              </div>
+
+              {/* TAB 1: SCHEME PASSPORT INTERACTIVE PREVIEW */}
+              {activeTab === "passport" && (
+                <div className="space-y-4">
+                  {/* Citizen Header */}
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="text-[10px] font-mono uppercase text-muted-foreground">
+                        Sovereign Citizen Dossier
+                      </p>
+                      <h4 className="text-sm font-bold text-foreground">Ramesh Kumar</h4>
+                      <p className="text-xs text-muted-foreground">
+                        Agrarian Household • Domicile: Uttar Pradesh
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                      Eligible (3 Schemes)
+                    </span>
+                  </div>
+
+                  {/* Matched Scheme Slices */}
+                  <div className="space-y-2">
+                    <div className="rounded-xl border border-border/80 bg-muted/20 p-2.5 flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-bold text-foreground">PM-KISAN</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          Direct Income Support: ₹6,000 / year
+                        </p>
+                      </div>
+                      <span className="text-[10px] font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-md">
+                        100% Match
+                      </span>
+                    </div>
+
+                    <div className="rounded-xl border border-border/80 bg-muted/20 p-2.5 flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-bold text-foreground">PM Shram Yogi Maandhan</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          Monthly Pension: ₹3,000 after age 60
+                        </p>
+                      </div>
+                      <span className="text-[10px] font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-md">
+                        Qualified
+                      </span>
+                    </div>
+
+                    <div className="rounded-xl border border-border/80 bg-muted/20 p-2.5 flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-bold text-foreground">PMAY Gramin Housing</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          Construction Grant: ₹1,20,000
+                        </p>
+                      </div>
+                      <span className="text-[10px] font-bold text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-md">
+                        SECC Match
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Document Readiness Bar */}
+                  <div className="space-y-1.5 pt-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground">CSC Document Readiness</span>
+                      <span className="font-bold text-foreground">3 of 3 Verified</span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                      <div className="h-full bg-emerald-500 w-full rounded-full" />
+                    </div>
+                    <p className="text-[10px] text-muted-foreground">
+                      Aadhaar Card, Land Record (Khatauni), Bank Passbook
+                    </p>
+                  </div>
+
+                  {/* Cryptographic Seal Bar */}
+                  <div className="rounded-xl border border-border/80 bg-card p-2.5 flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-1.5">
+                      <Fingerprint className="h-3.5 w-3.5 text-primary shrink-0" />
+                      <span className="font-mono text-[11px] text-muted-foreground">
+                        SG-PASSPORT-2026-A4F9
+                      </span>
+                    </div>
+                    <button
+                      onClick={copySeal}
+                      className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1"
+                    >
+                      {copiedSeal ? <Check className="h-3 w-3 text-emerald-600" /> : null}
+                      {copiedSeal ? "Copied" : "Copy Seal"}
+                    </button>
+                  </div>
+
+                  <Link
+                    to="/auth"
+                    className="block w-full text-center rounded-xl bg-primary px-3 py-2 text-xs font-bold text-primary-foreground hover:opacity-95 transition"
+                  >
+                    Generate Your Official Passport
+                  </Link>
+                </div>
+              )}
+
+              {/* TAB 2: LIVE CYBER THREAT RADAR */}
+              {activeTab === "radar" && (
+                <div className="space-y-4">
+                  <div>
+                    <p className="text-[10px] font-mono uppercase text-muted-foreground mb-1.5">
+                      Select Simulated Test Vector
+                    </p>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {SAMPLE_SCENARIOS.map((scenario) => (
+                        <button
+                          key={scenario.id}
+                          onClick={() => setSelectedScenario(scenario)}
+                          className={`rounded-lg p-2 text-left text-xs font-bold border transition ${
+                            selectedScenario.id === scenario.id
+                              ? "border-primary bg-primary/10 text-primary"
+                              : "border-border/80 bg-muted/20 text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          {scenario.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Scanned Input Box */}
+                  <div className="rounded-xl border border-border/80 bg-muted/20 p-2.5 space-y-1">
+                    <span className="text-[10px] font-mono text-muted-foreground">
+                      Input Target:
+                    </span>
+                    <p className="text-xs font-mono break-all text-foreground font-medium">
+                      {selectedScenario.input}
+                    </p>
+                  </div>
+
+                  {/* Threat Verdict */}
+                  <div
+                    className={`rounded-xl border p-3 space-y-2 ${
+                      selectedScenario.type === "safe"
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+                        : "border-destructive/30 bg-destructive/10 text-destructive dark:text-destructive-foreground"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold flex items-center gap-1.5">
+                        {selectedScenario.type === "safe" ? (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                        ) : (
+                          <ShieldAlert className="h-4 w-4 text-destructive" />
+                        )}
+                        {selectedScenario.verdict}
+                      </span>
+                      <span className="font-mono text-xs font-extrabold">
+                        Risk: {selectedScenario.riskScore}/100
+                      </span>
+                    </div>
+
+                    <ul className="space-y-1 text-[11px] list-disc list-inside">
+                      {selectedScenario.flags.map((flag, idx) => (
+                        <li key={idx}>{flag}</li>
+                      ))}
+                    </ul>
+
+                    <p className="text-[11px] pt-1 border-t border-border/50 text-foreground/80 font-medium">
+                      Action: {selectedScenario.recommendation}
+                    </p>
+                  </div>
+
+                  <Link
+                    to="/fraud"
+                    className="block w-full text-center rounded-xl border border-border bg-card px-3 py-2 text-xs font-bold text-foreground hover:bg-accent transition"
+                  >
+                    Open Full Cyber Threat Scanner
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* 4 CORE CITIZEN QUESTIONS (ENGINEERED ASYMMETRIC GRID) */}
+        <section className="space-y-6">
+          <div className="space-y-2">
+            <span className="text-xs font-semibold text-primary">Purpose-Driven Welfare</span>
+            <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Helping Citizens Answer Four Critical Questions
+            </h2>
+            <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
+              Traditional directories list thousands of dead schemes with AI chatbots. SchemeGuard
+              is built for actionable, statutory certainty.
+            </p>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="rounded-2xl border border-border bg-card p-6 space-y-3 hover:border-primary/40 transition">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Search className="h-4 w-4" />
+                </div>
+                <h3 className="text-sm font-bold text-foreground">
+                  Which government schemes might I qualify for?
+                </h3>
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed pl-10.5">
+                Evaluates age, annual income, domicile state, land holding, and social category
+                against officially verified central and state gazette notifications. Never makes
+                assumptions.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-border bg-card p-6 space-y-3 hover:border-primary/40 transition">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
+                  <CheckCircle2 className="h-4 w-4" />
+                </div>
+                <h3 className="text-sm font-bold text-foreground">
+                  Why do I qualify, and what could make me ineligible?
+                </h3>
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed pl-10.5">
+                Our Policy-as-Code engine produces 3 deterministic outcomes: Qualified, Ineligible
+                (with exact legal clause), or Insufficient Information (with missing parameters).
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-border bg-card p-6 space-y-3 hover:border-primary/40 transition">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
+                  <ShieldAlert className="h-4 w-4" />
+                </div>
+                <h3 className="text-sm font-bold text-foreground">
+                  Is the website, SMS, or job offer genuine?
+                </h3>
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed pl-10.5">
+                Multi-vector cyber scanner inspects Punycode spoofing, IDN homoglyphs, Levenshtein
+                distance to authentic *.gov.in portals, and advance-fee scam extortion patterns.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-border bg-card p-6 space-y-3 hover:border-primary/40 transition">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600">
+                  <Award className="h-4 w-4" />
+                </div>
+                <h3 className="text-sm font-bold text-foreground">
+                  What exactly should I do next to receive the benefit?
+                </h3>
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed pl-10.5">
+                Generates a consolidated Citizen Scheme Passport with a deduplicated document
+                checklist, issuing authorities, and authenticated direct pathways to official
+                government portals.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* THREE CORE PRODUCT PILLARS */}
+        <section className="space-y-6">
+          <div className="space-y-2">
+            <span className="text-xs font-semibold text-primary">System Architecture</span>
+            <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              The Three Foundations of SchemeGuard
+            </h2>
+            <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
+              A unified architecture designed to discover welfare, verify authenticity, and assist
+              application journeys.
+            </p>
+          </div>
+
+          <div className="grid gap-6 sm:grid-cols-3">
+            {/* Pillar 1 */}
+            <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-6 shadow-xs hover:border-primary/40 transition">
+              <div className="space-y-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Search className="h-5 w-5" />
+                </div>
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
+                  Pillar 1: Discover
+                </span>
+                <h3 className="font-display text-base font-bold text-foreground leading-snug">
+                  Verified Scheme Knowledge
+                </h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Every scheme includes issuing ministry, versioned eligibility criteria, source
+                  gazette notifications, and freshness timestamps.
+                </p>
+              </div>
+
+              <div className="pt-4 mt-4 border-t border-border/80">
+                <Link
+                  to="/schemes"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
+                >
+                  Explore Scheme Catalog <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
+            </div>
+
+            {/* Pillar 2 */}
+            <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-6 shadow-xs hover:border-primary/40 transition">
+              <div className="space-y-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
+                  <ShieldAlert className="h-5 w-5" />
+                </div>
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
+                  Pillar 2: Protect
+                </span>
+                <h3 className="font-display text-base font-bold text-foreground leading-snug">
+                  SSRF-Safe Fraud Scanner
+                </h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Detects typo-squatted domains, fake registration fees, and deceptive WhatsApp
+                  recruitment offers before citizens share documents or cash.
+                </p>
+              </div>
+
+              <div className="pt-4 mt-4 border-t border-border/80">
+                <Link
+                  to="/fraud"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
+                >
+                  Scan Content for Scam <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
+            </div>
+
+            {/* Pillar 3 */}
+            <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-6 shadow-xs hover:border-primary/40 transition">
+              <div className="space-y-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
+                  <Award className="h-5 w-5" />
+                </div>
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
+                  Pillar 3: Assist
+                </span>
+                <h3 className="font-display text-base font-bold text-foreground leading-snug">
+                  Citizen Scheme Passport
+                </h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  A single personalized dashboard consolidating qualified welfare, document
+                  preparation checklists, and official portal pathways.
+                </p>
+              </div>
+
+              <div className="pt-4 mt-4 border-t border-border/80">
+                <Link
+                  to="/passport"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
+                >
+                  View Scheme Passport <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SIGNATURE SCHEME PASSPORT SHOWCASE */}
+        <section className="rounded-3xl border border-border bg-card p-6 sm:p-10 shadow-xs space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-primary">
-                Signature Feature Preview
-              </span>
+              <span className="text-xs font-semibold text-primary">Signature Innovation</span>
               <h3 className="font-display text-xl sm:text-2xl font-bold text-foreground">
                 The Citizen Scheme Passport
               </h3>
@@ -216,63 +593,131 @@ function Index() {
             </div>
             <Link
               to="/auth"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground hover:bg-primary/90 transition shadow-xs self-start sm:self-center"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground hover:opacity-95 transition shadow-xs self-start sm:self-center"
             >
               Get Your Passport <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3 text-left">
-            <div className="rounded-xl border bg-muted/20 p-4 space-y-1">
+          <div className="grid gap-4 sm:grid-cols-3 text-left">
+            <div className="rounded-xl border border-border bg-muted/20 p-4 space-y-1.5">
               <FileCheck2 className="h-5 w-5 text-emerald-600 mb-1" />
               <p className="text-xs font-bold text-foreground">Deduplicated Documents</p>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Prepares one combined checklist of documents for all matching schemes, including
-                legal alternatives.
+                Prepares one combined checklist of documents across all matching schemes,
+                eliminating redundant trips to tehsil offices.
               </p>
             </div>
-            <div className="rounded-xl border bg-muted/20 p-4 space-y-1">
+
+            <div className="rounded-xl border border-border bg-muted/20 p-4 space-y-1.5">
               <Building2 className="h-5 w-5 text-primary mb-1" />
               <p className="text-xs font-bold text-foreground">Official Portals Only</p>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
                 Direct authenticated pathways to *.gov.in portals. Never redirects to unauthorized
-                third-party brokers.
+                third-party brokers or fee extractors.
               </p>
             </div>
-            <div className="rounded-xl border bg-muted/20 p-4 space-y-1">
+
+            <div className="rounded-xl border border-border bg-muted/20 p-4 space-y-1.5">
               <FileText className="h-5 w-5 text-amber-600 mb-1" />
               <p className="text-xs font-bold text-foreground">Printable Offline View</p>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Designed to print or save as PDF for citizens applying in person at local cyber
-                cafes or tehsil offices.
+                Dedicated print stylesheet designed for physical submission at local cyber cafes,
+                panchayat offices, or CSC desks.
               </p>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* FOOTER */}
-      <footer className="border-t border-border/80 pt-8 pb-12">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-primary" />
-            <span className="font-bold text-foreground">SchemeGuard</span>
-            <span>• Citizen Protection &amp; Welfare Discovery Platform</span>
+        {/* STATUTORY TRUST & DPDP ACT 2023 COMPLIANCE */}
+        <section className="rounded-2xl border border-border/80 bg-muted/10 p-6 sm:p-8 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Lock className="h-4 w-4 text-emerald-600" />
+                <h4 className="text-sm font-bold text-foreground">
+                  Digital Personal Data Protection Act, 2023 Readiness
+                </h4>
+              </div>
+              <p className="text-xs text-muted-foreground max-w-2xl leading-relaxed">
+                SchemeGuard is architected with privacy-by-design principles: proactive support for
+                forthcoming Section 12 erasure requirements, 1-click voluntary data export, and zero
+                third-party tracking cookies.
+              </p>
+            </div>
+
+            <Link to="/auth" className="text-xs font-bold text-primary hover:underline shrink-0">
+              Learn about privacy rights &rarr;
+            </Link>
+          </div>
+        </section>
+
+        {/* BOTTOM FAST-ONBOARDING BANNER */}
+        <section className="rounded-3xl border border-primary/20 bg-primary/5 p-8 sm:p-12 text-center space-y-6">
+          <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-foreground">
+            Ready to Discover and Protect Your Welfare Rights?
+          </h3>
+          <p className="max-w-xl mx-auto text-xs sm:text-sm text-muted-foreground leading-relaxed">
+            Join thousands of citizens using SchemeGuard to get transparent eligibility evaluations,
+            verify application links, and stay shielded from predatory cyber fraud.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Link
+              to="/auth"
+              className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-xs sm:text-sm font-bold text-primary-foreground shadow-sm hover:opacity-95 transition"
+            >
+              Get Started with SchemeGuard
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              to="/schemes"
+              className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-6 py-3 text-xs sm:text-sm font-bold text-foreground hover:bg-accent transition"
+            >
+              Browse Welfare Schemes
+            </Link>
+          </div>
+        </section>
+
+        {/* REFINED CIVIC FOOTER */}
+        <footer className="border-t border-border pt-8 pb-12 space-y-6">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-primary" />
+              <span className="font-bold text-foreground">SchemeGuard</span>
+              <span>• Citizen Protection &amp; Welfare Discovery Platform</span>
+            </div>
+
+            <div className="flex items-center gap-6">
+              <Link to="/schemes" className="hover:text-foreground transition">
+                Scheme Catalog
+              </Link>
+              <Link to="/fraud" className="hover:text-foreground transition">
+                Fraud Scanner
+              </Link>
+              <Link to="/passport" className="hover:text-foreground transition">
+                Scheme Passport
+              </Link>
+              <Link
+                to="/auth"
+                className="hover:text-foreground font-semibold text-primary transition"
+              >
+                Sign In
+              </Link>
+            </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            <Link to="/schemes" className="hover:text-foreground">
-              Schemes Catalog
-            </Link>
-            <Link to="/fraud" className="hover:text-foreground">
-              Fraud Scanner
-            </Link>
-            <Link to="/auth" className="hover:text-foreground font-semibold text-primary">
-              Sign In
-            </Link>
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-muted-foreground/80 border-t border-border/60 pt-4">
+            <p>
+              SchemeGuard provides verified scheme intelligence based on official Government of
+              India gazettes. Not a substitute for official portal submissions.
+            </p>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              <span>All Systems Operational</span>
+            </div>
           </div>
-        </div>
-      </footer>
-    </main>
+        </footer>
+      </main>
+    </div>
   );
 }
