@@ -3,8 +3,10 @@ services:
     name: schemeguard-api
     env: node
     plan: free
+    region: singapore
     buildCommand: npm install
     startCommand: npm start
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
@@ -14,6 +16,12 @@ services:
         generateValue: true
       - key: JWT_EXPIRES_IN
         value: 7d
+      - key: MONGODB_DB
+        value: schemeguard
+      - key: ENABLE_DEMO_ACCOUNTS
+        value: "false"
+      - key: DEFAULT_ADMIN_EMAIL
+        sync: false
       - key: MONGODB_URI
         sync: false
       - key: CLIENT_ORIGIN

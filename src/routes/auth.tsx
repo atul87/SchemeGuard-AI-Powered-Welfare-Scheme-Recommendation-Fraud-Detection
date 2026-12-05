@@ -23,6 +23,10 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+const DEMO_UI_ENABLED =
+  import.meta.env.VITE_ENABLE_DEMO === "true" ||
+  (!import.meta.env.PROD && import.meta.env.VITE_ENABLE_DEMO !== "false");
+
 function AuthPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
@@ -168,7 +172,7 @@ function AuthPage() {
                     <Label className="text-xs font-semibold">Email Address</Label>
                     <Input
                       type="email"
-                      placeholder="citizen@schemeguard.test"
+                      placeholder="you@example.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
@@ -211,45 +215,47 @@ function AuthPage() {
                   </Button>
                 </form>
 
-                {/* Demo Accounts Quick-Fill */}
-                <div className="pt-3 border-t space-y-2">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground block text-center lg:text-left">
-                    Instant Demo Accounts
-                  </span>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => fillDemo("citizen@schemeguard.test", "citizen123")}
-                      className="rounded-xl border bg-muted/30 p-2.5 text-left hover:bg-muted transition-colors flex items-center gap-2 group"
-                    >
-                      <UserCheck className="h-4 w-4 text-primary shrink-0" />
-                      <div className="min-w-0">
-                        <span className="text-xs font-bold text-foreground block truncate">
-                          Citizen Demo
-                        </span>
-                        <span className="text-[10px] text-muted-foreground block truncate">
-                          Welfare User
-                        </span>
-                      </div>
-                    </button>
+                {/* Demo Accounts Quick-Fill (disabled in production builds by default) */}
+                {DEMO_UI_ENABLED && (
+                  <div className="pt-3 border-t space-y-2">
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground block text-center lg:text-left">
+                      Instant Demo Accounts
+                    </span>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => fillDemo("citizen@schemeguard.test", "citizen123")}
+                        className="rounded-xl border bg-muted/30 p-2.5 text-left hover:bg-muted transition-colors flex items-center gap-2 group"
+                      >
+                        <UserCheck className="h-4 w-4 text-primary shrink-0" />
+                        <div className="min-w-0">
+                          <span className="text-xs font-bold text-foreground block truncate">
+                            Citizen Demo
+                          </span>
+                          <span className="text-[10px] text-muted-foreground block truncate">
+                            Welfare User
+                          </span>
+                        </div>
+                      </button>
 
-                    <button
-                      type="button"
-                      onClick={() => fillDemo("admin@schemeguard.test", "admin123")}
-                      className="rounded-xl border bg-muted/30 p-2.5 text-left hover:bg-muted transition-colors flex items-center gap-2 group"
-                    >
-                      <Lock className="h-4 w-4 text-emerald-600 shrink-0" />
-                      <div className="min-w-0">
-                        <span className="text-xs font-bold text-foreground block truncate">
-                          Admin Demo
-                        </span>
-                        <span className="text-[10px] text-muted-foreground block truncate">
-                          SIEM & Telemetry
-                        </span>
-                      </div>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => fillDemo("admin@schemeguard.test", "admin123")}
+                        className="rounded-xl border bg-muted/30 p-2.5 text-left hover:bg-muted transition-colors flex items-center gap-2 group"
+                      >
+                        <Lock className="h-4 w-4 text-emerald-600 shrink-0" />
+                        <div className="min-w-0">
+                          <span className="text-xs font-bold text-foreground block truncate">
+                            Admin Demo
+                          </span>
+                          <span className="text-[10px] text-muted-foreground block truncate">
+                            SIEM &amp; Telemetry
+                          </span>
+                        </div>
+                      </button>
+                    </div>
                   </div>
-                </div>
+                )}
               </TabsContent>
 
               {/* Sign Up Tab */}

@@ -66,9 +66,7 @@ describe("Fraud Intelligence & Cybersecurity Pipeline", () => {
     });
 
     it("detects advance-fee scam in Devanagari Hindi", () => {
-      const res = classifyTextContent(
-        "बधाई हो! अपनी योजना पाने के लिए 500 रुपये पंजीकरण शुल्क जमा करें।",
-      );
+      const res = classifyTextContent("बधाई हो! अपनी योजना पाने के लिए 500 रुपये पंजीकरण शुल्क जमा करें।");
       expect(res.matched_categories).toContain("advance_fee");
     });
 

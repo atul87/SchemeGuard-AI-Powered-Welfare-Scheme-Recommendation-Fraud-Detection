@@ -195,6 +195,15 @@ export function isMongoReady() {
   return mongoReady;
 }
 
+export function areDemoAccountsEnabled() {
+  const raw = String(process.env.ENABLE_DEMO_ACCOUNTS ?? "")
+    .trim()
+    .toLowerCase();
+  if (raw === "true") return true;
+  if (raw === "false") return false;
+  return process.env.NODE_ENV !== "production";
+}
+
 export async function createUser({ full_name, email, password }) {
   const normalizedEmail = normalizeEmail(email);
   const existing = await findUserByEmail(normalizedEmail);
@@ -206,8 +215,9 @@ export async function createUser({ full_name, email, password }) {
 
   const usersCount = await countUsers();
   const adminEmail = normalizeEmail(process.env.DEFAULT_ADMIN_EMAIL || "");
+  const isFirstNonProdAdmin = process.env.NODE_ENV !== "production" && usersCount === 0;
   const role =
-    usersCount === 0 || (adminEmail && normalizedEmail === adminEmail) ? "admin" : "user";
+    (adminEmail && normalizedEmail === adminEmail) || isFirstNonProdAdmin ? "admin" : "user";
   const user = {
     id: randomUUID(),
     full_name: full_name || normalizedEmail.split("@")[0],
@@ -635,6 +645,11 @@ export async function listActivities({ userId, sinceMs, limit = 100 } = {}) {
 async function seedStore() {
   for (const item of schemesSeed) {
     await saveScheme(item);
+  }
+
+  if (!areDemoAccountsEnabled()) {
+    console.log("[api] Demo account seeding disabled");
+    return;
   }
 
   const citizenUser = await findUserByEmail("citizen@schemeguard.test");

@@ -12,9 +12,10 @@ services:
       - API_PORT=4000
       - PORT=4000
       - MONGODB_URI=mongodb://mongodb:27017/schemeguard
-      - JWT_SECRET=schemeguard-production-jwt-secret-replace-in-env
+      - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET in .env before running docker compose}
       - JWT_EXPIRES_IN=7d
-      - CLIENT_ORIGIN=*
+      - CLIENT_ORIGIN=${CLIENT_ORIGIN:-http://localhost:8080}
+      - ENABLE_DEMO_ACCOUNTS=${ENABLE_DEMO_ACCOUNTS:-false}
     depends_on:
       mongodb:
         condition: service_healthy

@@ -26,6 +26,10 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
+const DEMO_UI_ENABLED =
+  import.meta.env.VITE_ENABLE_DEMO === "true" ||
+  (!import.meta.env.PROD && import.meta.env.VITE_ENABLE_DEMO !== "false");
+
 type ThreatScenario = {
   id: string;
   name: string;
@@ -137,14 +141,16 @@ function Index() {
                 Browse verified schemes
               </Link>
 
-              <Link
-                to="/auth"
-                className="inline-flex min-h-11 items-center gap-1.5 px-2 text-xs font-semibold text-primary motion-safe:transition motion-reduce:transition-none hover:text-primary/80 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98]"
-                title="Explore SchemeGuard with a seeded citizen profile"
-              >
-                <Zap className="h-3.5 w-3.5 text-primary" />
-                <span>Try the demo</span>
-              </Link>
+              {DEMO_UI_ENABLED && (
+                <Link
+                  to="/auth"
+                  className="inline-flex min-h-11 items-center gap-1.5 px-2 text-xs font-semibold text-primary motion-safe:transition motion-reduce:transition-none hover:text-primary/80 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98]"
+                  title="Explore SchemeGuard with a seeded citizen profile"
+                >
+                  <Zap className="h-3.5 w-3.5 text-primary" />
+                  <span>Try the demo</span>
+                </Link>
+              )}
             </div>
 
             {/* High-Trust Verification Attributes */}
@@ -234,12 +240,12 @@ function Index() {
                     <div className="flex items-start justify-between">
                       <div>
                         <p className="text-xs text-muted-foreground">Sovereign Citizen Dossier</p>
-                        <h4 className="text-sm font-bold text-foreground">Ramesh Kumar</h4>
+                        <p className="text-sm font-bold text-foreground">Ramesh Kumar</p>
                         <p className="text-xs text-muted-foreground">
                           Agrarian Household • Domicile: Uttar Pradesh
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
                         Eligible (3 Schemes)
                       </span>
                     </div>
@@ -253,7 +259,7 @@ function Index() {
                             Direct Income Support: ₹6,000 / year
                           </p>
                         </div>
-                        <span className="text-[10px] font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-md">
+                        <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded-md">
                           100% Match
                         </span>
                       </div>
@@ -267,7 +273,7 @@ function Index() {
                             Monthly Pension: ₹3,000 after age 60
                           </p>
                         </div>
-                        <span className="text-[10px] font-bold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-md">
+                        <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded-md">
                           Qualified
                         </span>
                       </div>
@@ -279,7 +285,7 @@ function Index() {
                             Construction Grant: ₹1,20,000
                           </p>
                         </div>
-                        <span className="text-[10px] font-bold text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-md">
+                        <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-md">
                           SECC Match
                         </span>
                       </div>
@@ -582,9 +588,9 @@ function Index() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <span className="text-xs font-semibold text-primary">Signature Innovation</span>
-              <h3 className="font-display text-xl sm:text-2xl font-bold text-foreground">
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-foreground">
                 The Citizen Scheme Passport
-              </h3>
+              </h2>
               <p className="text-xs text-muted-foreground">
                 Authoritative, reproducible, and ready for local Common Service Centres (CSCs).
               </p>
@@ -633,9 +639,9 @@ function Index() {
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <Lock className="h-4 w-4 text-emerald-600" />
-                <h4 className="text-sm font-bold text-foreground">
+                <h2 className="text-sm font-bold text-foreground">
                   Digital Personal Data Protection Act, 2023 Readiness
-                </h4>
+                </h2>
               </div>
               <p className="text-xs text-muted-foreground max-w-2xl leading-relaxed">
                 SchemeGuard is architected with privacy-by-design principles: proactive support for
@@ -655,9 +661,9 @@ function Index() {
 
         {/* BOTTOM FAST-ONBOARDING BANNER */}
         <section className="rounded-3xl border border-primary/20 bg-primary/5 p-8 sm:p-12 text-center space-y-6">
-          <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-foreground">
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-foreground">
             Ready to Discover and Protect Your Welfare Rights?
-          </h3>
+          </h2>
           <p className="max-w-xl mx-auto text-xs sm:text-sm text-muted-foreground leading-relaxed">
             Join thousands of citizens using SchemeGuard to get transparent eligibility evaluations,
             verify application links, and stay shielded from predatory cyber fraud.

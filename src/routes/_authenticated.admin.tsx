@@ -164,9 +164,12 @@ function AdminPage() {
           Administrative credentials are required to inspect security telemetry, verify scheme rule
           versions, and moderate community fraud reports.
         </p>
-        <div className="mt-6 inline-block rounded-xl border bg-muted/40 p-4 text-xs font-mono">
-          Demo Admin Credentials: admin@schemeguard.test / admin123
-        </div>
+        {(import.meta.env.VITE_ENABLE_DEMO === "true" ||
+          (!import.meta.env.PROD && import.meta.env.VITE_ENABLE_DEMO !== "false")) && (
+          <div className="mt-6 inline-block rounded-xl border bg-muted/40 p-4 text-xs font-mono">
+            Demo Admin Credentials: admin@schemeguard.test / admin123
+          </div>
+        )}
       </main>
     );
   }

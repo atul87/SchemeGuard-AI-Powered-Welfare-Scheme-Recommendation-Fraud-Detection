@@ -4,6 +4,7 @@ import express from "express";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
 
 import { generateGroundedAssistantResponse } from "./services/chatbot.js";
 import { evaluateSchemeEligibility, rankSchemesDeterministically } from "./services/eligibility.js";
@@ -13,6 +14,7 @@ import {
   addFraudCheck,
   addNotification,
   addReport,
+  areDemoAccountsEnabled,
   countMatchingReports,
   createUser,
   deleteProfile,
@@ -42,6 +44,8 @@ import {
 dotenv.config();
 
 const app = express();
+app.set("trust proxy", 1);
+
 const PORT = Number(process.env.API_PORT || process.env.PORT || 4000);
 const JWT_SECRET = process.env.JWT_SECRET || "schemeguard-dev-secret-change-me";
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
@@ -49,14 +53,19 @@ const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
 const isProduction = process.env.NODE_ENV === "production";
 
 if (isProduction) {
-  if (JWT_SECRET === "schemeguard-dev-secret-change-me") {
-    console.warn(
-      "[SECURITY WARNING] JWT_SECRET is using the fallback development secret in production. Please set a strong random JWT_SECRET in production environment variables.",
+  if (JWT_SECRET === "schemeguard-dev-secret-change-me" || JWT_SECRET.length < 32) {
+    throw new Error(
+      "[SECURITY] Strong JWT_SECRET (minimum 32 characters) is required in production.",
     );
   }
   if (!process.env.CLIENT_ORIGIN) {
     console.warn(
       "[api] Notice: CLIENT_ORIGIN is not set in production. Cross-origin requests will be rejected by CORS unless CLIENT_ORIGIN is configured.",
+    );
+  }
+  if (!process.env.DEFAULT_ADMIN_EMAIL) {
+    console.warn(
+      "[api] Notice: DEFAULT_ADMIN_EMAIL is not set in production. New registrations default to standard user role.",
     );
   }
 }
@@ -85,44 +94,96 @@ app.use(
 );
 
 // Rate limiters for security protection
-const authLimiter = rateLimit({
+function createRateLimiter({ windowMs, max, message, skip }) {
+  return rateLimit({
+    windowMs,
+    max,
+    message: { message },
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip,
+  });
+}
+
+const apiLimiter = createRateLimiter({
+  windowMs: 5 * 60 * 1000,
+  max: 300,
+  message: "Too many API requests. Please slow down and try again shortly.",
+  skip: (req) => req.path === "/health",
+});
+
+const authLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   max: 30,
-  message: { message: "Too many authentication requests. Please try again after 15 minutes." },
-  standardHeaders: true,
-  legacyHeaders: false,
+  message: "Too many authentication requests. Please try again after 15 minutes.",
 });
 
-const fraudLimiter = rateLimit({
+const fraudLimiter = createRateLimiter({
   windowMs: 60 * 1000,
   max: 40,
-  message: {
-    message: "Analysis rate limit reached. Please wait a minute before submitting again.",
-  },
-  standardHeaders: true,
-  legacyHeaders: false,
+  message: "Analysis rate limit reached. Please wait a minute before submitting again.",
 });
 
-// Idempotency Middleware for preventing duplicate critical transactions
+const chatLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 30,
+  message: "Assistant rate limit reached. Please wait a minute before sending more messages.",
+});
+
+const reportLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: "Report submission rate limit reached. Please try again shortly.",
+});
+
+const adminLimiter = createRateLimiter({
+  windowMs: 5 * 60 * 1000,
+  max: 120,
+  message: "Admin endpoint rate limit reached. Please try again shortly.",
+});
+
+app.use("/api", apiLimiter);
+
+// Idempotency Middleware for preventing duplicate critical transactions (scoped by user/IP, method, and route)
 const idempotencyCache = new Map();
 const IDEMPOTENCY_TTL_MS = 5 * 60 * 1000;
+const MAX_IDEMPOTENCY_ENTRIES = 1000;
+
+function pruneIdempotencyCache(now) {
+  for (const [entryKey, entry] of idempotencyCache.entries()) {
+    if (now - entry.timestamp >= IDEMPOTENCY_TTL_MS) {
+      idempotencyCache.delete(entryKey);
+    }
+  }
+  while (idempotencyCache.size >= MAX_IDEMPOTENCY_ENTRIES) {
+    const oldestKey = idempotencyCache.keys().next().value;
+    if (!oldestKey) break;
+    idempotencyCache.delete(oldestKey);
+  }
+}
 
 function idempotencyMiddleware(req, res, next) {
   const key = req.get("Idempotency-Key");
   if (!key || req.method === "GET") return next();
 
-  const cached = idempotencyCache.get(key);
-  if (cached && Date.now() - cached.timestamp < IDEMPOTENCY_TTL_MS) {
+  const now = Date.now();
+  const scope = req.user?.id || req.ip || "anonymous";
+  const cacheKey = `${scope}:${req.method}:${req.baseUrl}${req.path}:${key}`;
+
+  const cached = idempotencyCache.get(cacheKey);
+  if (cached && now - cached.timestamp < IDEMPOTENCY_TTL_MS) {
     res.setHeader("X-Cache-Lookup", "HIT-IDEMPOTENT");
     return res.status(cached.status).json(cached.body);
   }
 
   const originalJson = res.json.bind(res);
   res.json = (body) => {
-    idempotencyCache.set(key, {
+    const timestamp = Date.now();
+    pruneIdempotencyCache(timestamp);
+    idempotencyCache.set(cacheKey, {
       status: res.statusCode || 200,
       body,
-      timestamp: Date.now(),
+      timestamp,
     });
     return originalJson(body);
   };
@@ -135,6 +196,7 @@ app.get("/api/health", (_req, res) => {
     ok: true,
     environment: process.env.NODE_ENV || "development",
     database: isMongoReady() ? "mongodb" : "memory",
+    demoAccounts: areDemoAccountsEnabled(),
     service: "SchemeGuard Citizen Welfare & Fraud Intelligence API",
     version: "2.5.0-enterprise",
     timestamp: new Date().toISOString(),
@@ -325,7 +387,7 @@ app.get(
     if (!profile) return res.json({ recommendations: [] });
 
     const evaluations = rankSchemesDeterministically(profile, schemes);
-    const recommendations = evaluations.slice(0, Number(req.query.limit || 12));
+    const recommendations = evaluations.slice(0, clampLimit(req.query.limit, 12, 100));
     await logActivity(req.user.id, "recommendations_view");
     res.json({ recommendations });
   }),
@@ -413,7 +475,7 @@ app.get(
   asyncHandler(async (req, res) => {
     const checks = await listFraudChecks({
       userId: req.user.id,
-      limit: Number(req.query.limit || 15),
+      limit: clampLimit(req.query.limit, 15, 100),
     });
     res.json({ checks });
   }),
@@ -423,6 +485,7 @@ app.get(
 app.post(
   "/api/reports",
   requireAuth,
+  reportLimiter,
   idempotencyMiddleware,
   asyncHandler(async (req, res) => {
     const { target_type, content, reason } = req.body ?? {};
@@ -453,7 +516,7 @@ app.get(
   asyncHandler(async (req, res) => {
     const reports = await listReports({
       userId: req.user.id,
-      limit: Number(req.query.limit || 20),
+      limit: clampLimit(req.query.limit, 20, 100),
     });
     res.json({ reports });
   }),
@@ -482,6 +545,7 @@ app.patch(
 app.post(
   "/api/chat",
   requireAuth,
+  chatLimiter,
   asyncHandler(async (req, res) => {
     const messages = Array.isArray(req.body?.messages) ? req.body.messages : [];
     const last = messages[messages.length - 1]?.content || req.body?.message || "";
@@ -559,6 +623,8 @@ app.get(
 );
 
 // Admin Oversight Routes
+app.use("/api/admin", adminLimiter);
+
 app.get(
   "/api/admin/dashboard",
   requireAuth,
@@ -636,9 +702,20 @@ app.use((req, res) => {
 });
 
 // Centralized error handler
-app.use((error, _req, res, _next) => {
-  console.error("[api error]", error);
-  res.status(error.status || 500).json({ message: error.message || "Internal server error" });
+app.use((error, req, res, _next) => {
+  const status = error.status || error.statusCode || 500;
+  console.error("[api error]", {
+    status,
+    method: req.method,
+    path: req.path,
+    message: error?.message,
+    ...(isProduction ? {} : { stack: error?.stack }),
+  });
+  const safeMessage =
+    isProduction && status >= 500
+      ? "Internal server error"
+      : error.message || "Internal server error";
+  res.status(status).json({ message: safeMessage });
 });
 
 await initStore();
@@ -647,9 +724,32 @@ if (process.env.NODE_ENV !== "test") {
   server = app.listen(PORT, () => {
     console.log(`[api] SchemeGuard API listening on http://localhost:${PORT}`);
   });
+
+  const shutdown = async (signal) => {
+    console.log(`[api] Received ${signal}, shutting down gracefully...`);
+    server.close(async () => {
+      if (isMongoReady()) {
+        await mongoose.disconnect().catch(() => {});
+      }
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10000).unref();
+  };
+
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
+  process.on("unhandledRejection", (reason) => {
+    console.error("[api] Unhandled promise rejection:", reason);
+  });
 }
 
 export { app, server };
+
+function clampLimit(value, fallback, max) {
+  const parsed = Number.parseInt(String(value ?? ""), 10);
+  if (!Number.isFinite(parsed) || parsed < 1) return fallback;
+  return Math.min(parsed, max);
+}
 
 function requireAuth(req, res, next) {
   const header = req.get("authorization") || "";
