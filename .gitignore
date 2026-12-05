@@ -34,3 +34,9 @@ dist-ssr
 # Environment files
 .env
 
+# Netlify local build output
+.netlify
+
+# Local report artifact
+SchemeGuard_Major_Project_Report.pdf
+
